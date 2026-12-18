@@ -1,0 +1,16 @@
+{
+  "name": "Sample 3 - 20S6P e-moto with datasheet profiles",
+  "checks": [
+    { "path": "configuration.series", "equals": 20 },
+    { "path": "configuration.parallel", "equals": 6 },
+    { "path": "configuration.cells_used", "equals": 120 },
+    { "path": "configuration.max_continuous_a", "equals": 60 },
+    { "path": "cellSpec.is_generic_profile", "equals": false },
+    { "path": "cellSpec.label", "equals": "SampleCell 5000 (datasheet values)" },
+    { "path": "protection_coordination.components_supplied.bms", "equals": true },
+    { "path": "protection_coordination.components_supplied.fuse", "equals": true },
+    { "path": "protection_coordination.checks", "allPass": ["BMS-CONT", "BMS-VMAX", "BMS-SERIES", "FUSE-BMS", "FUSE-V", "FUSE-INTERRUPT", "FUSE-WIRE", "WIRE-LOAD", "CONN-LOAD", "CONN-V", "CELL-SHARING"] },
+    { "path": "current_sharing.per_cell_current.max_a", "equals": 10 },
+    { "path": "thermal_estimate.current_a", "equals": 60 }
+  ]
+}

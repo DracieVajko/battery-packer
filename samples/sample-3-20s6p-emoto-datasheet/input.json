@@ -1,0 +1,23 @@
+{
+  "project_name": "Sample 3 - 72V 20S6P e-moto with datasheet profiles",
+  "revision": "C",
+  "series_count": 20,
+  "cell_count": 120,
+  "cell_capacity_mah": 5000,
+  "cell_internal_resistance_mohm": 15,
+  "cell_profile": {
+    "label": "SampleCell 5000 (datasheet values)",
+    "nominal_v": 3.6,
+    "max_v": 4.2,
+    "min_v": 2.5,
+    "max_continuous_a": 10,
+    "max_charge_c": 0.5
+  },
+  "bms_profile": { "label": "Sample BMS 20S", "max_continuous_a": 60, "max_charge_a": 10, "max_voltage_v": 90, "min_voltage_v": 50, "series_supported": 20 },
+  "fuse_profile": { "label": "Sample DC fuse", "rating_a": 80, "voltage_rating_v": 100, "interrupt_rating_a": 2000 },
+  "wire_profile": { "label": "Sample 8 AWG", "ampacity_a": 80, "cross_section_mm2": 8.37 },
+  "connector_profile": { "label": "Sample XT90", "rating_a": 90, "rating_v": 100 },
+  "prospective_short_circuit_a": 1500,
+  "discharge_current_a": 60,
+  "output_subdir": "sample-3-20s6p-emoto-datasheet"
+}

@@ -1,0 +1,28 @@
+const assert = require('node:assert/strict');
+const E = require('../src/10-engine.js');
+const G = require('../src/60-glb.js');
+
+const plan = E.buildPlan({ target_voltage: 48, cell_count: 50, cell_capacity_mah: 5000 });
+const glb = G.generateGlb(plan);
+const b = Buffer.from(glb);
+assert.equal(b.slice(0, 4).toString('ascii'), 'glTF');
+assert.equal(b.readUInt32LE(4), 2);
+assert.equal(b.readUInt32LE(8), b.length);
+const jsonLen = b.readUInt32LE(12);
+assert.equal(b.slice(16, 20).toString('ascii'), 'JSON');
+const json = JSON.parse(b.slice(20, 20 + jsonLen).toString('utf8').trim());
+assert.equal(json.asset.version, '2.0');
+const binOff = 20 + jsonLen;
+const binLen = b.readUInt32LE(binOff);
+assert.equal(b.slice(binOff + 4, binOff + 8).toString('ascii'), 'BIN\0');
+assert.equal(binOff + 8 + binLen, b.length);
+assert.equal(json.buffers[0].byteLength, binLen);
+assert.ok(json.meshes.length >= 10);
+assert.ok(json.materials.some(m => m.name === 'Cell holder'));
+const stl = G.generateStl(plan);
+assert.ok(stl.startsWith('solid battery_pack_13S3P'));
+assert.ok(stl.trim().endsWith('endsolid battery_pack'));
+assert.ok((stl.match(/facet normal/g) || []).length > 5000);
+const geo = G.build3dGeometry(plan);
+assert.ok(geo.mats.cell.positions.length > 0);
+console.log('60-glb tests passed');

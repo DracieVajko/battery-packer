@@ -1,0 +1,172 @@
+{
+  "project_name": "Sample 2 - 28.8V 8S4P e-bike, mixed cells",
+  "revision": "B",
+  "series_count": 8,
+  "cells": [
+    {
+      "id": "M01",
+      "capacity_mah": 5000,
+      "internal_resistance_mohm": 8
+    },
+    {
+      "id": "M02",
+      "capacity_mah": 4980,
+      "internal_resistance_mohm": 25
+    },
+    {
+      "id": "M03",
+      "capacity_mah": 4950,
+      "internal_resistance_mohm": 12
+    },
+    {
+      "id": "M04",
+      "capacity_mah": 4920,
+      "internal_resistance_mohm": 9
+    },
+    {
+      "id": "M05",
+      "capacity_mah": 4900,
+      "internal_resistance_mohm": 22
+    },
+    {
+      "id": "M06",
+      "capacity_mah": 4880,
+      "internal_resistance_mohm": 11
+    },
+    {
+      "id": "M07",
+      "capacity_mah": 4850,
+      "internal_resistance_mohm": 10
+    },
+    {
+      "id": "M08",
+      "capacity_mah": 4820,
+      "internal_resistance_mohm": 24
+    },
+    {
+      "id": "M09",
+      "capacity_mah": 4800,
+      "internal_resistance_mohm": 13
+    },
+    {
+      "id": "M10",
+      "capacity_mah": 5000,
+      "internal_resistance_mohm": 26
+    },
+    {
+      "id": "M11",
+      "capacity_mah": 4980,
+      "internal_resistance_mohm": 14
+    },
+    {
+      "id": "M12",
+      "capacity_mah": 4950,
+      "internal_resistance_mohm": 7
+    },
+    {
+      "id": "M13",
+      "capacity_mah": 4920,
+      "internal_resistance_mohm": 23
+    },
+    {
+      "id": "M14",
+      "capacity_mah": 4900,
+      "internal_resistance_mohm": 12
+    },
+    {
+      "id": "M15",
+      "capacity_mah": 4880,
+      "internal_resistance_mohm": 15
+    },
+    {
+      "id": "M16",
+      "capacity_mah": 4850,
+      "internal_resistance_mohm": 8
+    },
+    {
+      "id": "M17",
+      "capacity_mah": 4820,
+      "internal_resistance_mohm": 21
+    },
+    {
+      "id": "M18",
+      "capacity_mah": 4800,
+      "internal_resistance_mohm": 11
+    },
+    {
+      "id": "M19",
+      "capacity_mah": 5000,
+      "internal_resistance_mohm": 16
+    },
+    {
+      "id": "M20",
+      "capacity_mah": 4980,
+      "internal_resistance_mohm": 9
+    },
+    {
+      "id": "M21",
+      "capacity_mah": 4950,
+      "internal_resistance_mohm": 20
+    },
+    {
+      "id": "M22",
+      "capacity_mah": 4920,
+      "internal_resistance_mohm": 12
+    },
+    {
+      "id": "M23",
+      "capacity_mah": 4900,
+      "internal_resistance_mohm": 17
+    },
+    {
+      "id": "M24",
+      "capacity_mah": 4880,
+      "internal_resistance_mohm": 10
+    },
+    {
+      "id": "M25",
+      "capacity_mah": 4850,
+      "internal_resistance_mohm": 19
+    },
+    {
+      "id": "M26",
+      "capacity_mah": 4820,
+      "internal_resistance_mohm": 13
+    },
+    {
+      "id": "M27",
+      "capacity_mah": 4800,
+      "internal_resistance_mohm": 18
+    },
+    {
+      "id": "M28",
+      "capacity_mah": 5000,
+      "internal_resistance_mohm": 11
+    },
+    {
+      "id": "M29",
+      "capacity_mah": 4980,
+      "internal_resistance_mohm": 24
+    },
+    {
+      "id": "M30",
+      "capacity_mah": 4950,
+      "internal_resistance_mohm": 12
+    },
+    {
+      "id": "M31",
+      "capacity_mah": 4970,
+      "internal_resistance_mohm": 15
+    },
+    {
+      "id": "M32",
+      "capacity_mah": 4830,
+      "internal_resistance_mohm": 22
+    }
+  ],
+  "max_cell_difference_mah": 300,
+  "max_pack_difference_mah": 1500,
+  "discharge_current_a": 24,
+  "output_subdir": "sample-2-8s4p-ebike-mixed",
+  "layout_cols": 2
+}

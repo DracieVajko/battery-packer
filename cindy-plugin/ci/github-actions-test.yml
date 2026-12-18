@@ -1,0 +1,51 @@
+# Battery Pack Builder CI (GitHub Actions)
+# Copy to .github/workflows/test.yml when the plugin source lives in a Git repository.
+# No paid secrets required. Playwright is installed ad hoc (the plugin has no runtime deps).
+name: Battery Pack Builder tests
+on: [push, pull_request]
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: Rebuild main.js from src/
+        run: cd battery-packer-plugin && node build.cjs
+      - name: Source parity check (bundle is up to date)
+        run: cd battery-packer-plugin && node tests/build.test.js
+      - name: Unit / security / audit regression tests
+        run: |
+          cd battery-packer-plugin
+          for t in tests/*.test.js; do
+            case "$t" in *ui.test.js) continue;; esac
+            echo "== $t"; node "$t" || exit 1
+          done
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - run: npm i -D playwright && npx playwright install --with-deps chromium firefox webkit
+      - run: cd battery-packer-plugin && node build.cjs
+      - run: cd battery-packer-plugin && node tests/ui.test.js
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: ui-failure-artifacts, path: battery-packer-plugin/tests/ui/ }
+  python-reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - name: Reference packer tests (if the Python repo is present)
+        run: |
+          if [ -f battery-packer/test_packer.py ]; then
+            cd battery-packer && PYTHONDONTWRITEBYTECODE=1 python -m unittest -q test_packer
+          else
+            echo "battery-packer/ Python reference not present in this checkout; skipping."
+          fi

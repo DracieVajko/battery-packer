@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dust 9B / 3D CAD - nastavenia</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0f19; --panel:#111a2c; --line:#26364f; --ink:#f3f6fb; --muted:#94a3b8; --amber:#f59e0b; --cyan:#22d3ee; --green:#34d399; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: Arial, Helvetica, sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 17px; color: var(--amber); margin: 30px 0 10px; }
+  p.sub { color: var(--muted); margin: 0 0 18px; font-size: 13px; }
+  .banner { border:1px solid var(--amber); border-left:4px solid var(--amber); background:#2b1b05; color:#fde68a; padding:12px 16px; border-radius:8px; font-size:13px; line-height:1.5; }
+  .hf { display:inline-flex; align-items:center; gap:10px; margin:10px 0 4px; padding:10px 14px; border-radius:10px; background:#16233a; border:1px solid var(--line); color:var(--cyan); text-decoration:none; font-weight:700; }
+  .hf:hover { border-color: var(--cyan); }
+  table { width:100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #1b2a40; vertical-align: top; }
+  th { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing:.06em; }
+  code { font-family: "Courier New", monospace; background:#0e1726; padding:2px 6px; border-radius:5px; font-size:12px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px,1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .card h3 { margin:0 0 6px; font-size:15px; }
+  .card .u { font-family:"Courier New",monospace; font-size:11.5px; color:var(--cyan); overflow-wrap:anywhere; }
+  .card .n { color:var(--muted); font-size:12px; margin-top:6px; line-height:1.45; }
+  .card .cmd { margin-top:8px; font-family:"Courier New",monospace; font-size:11.5px; background:#0e1726; padding:6px 8px; border-radius:6px; overflow-wrap:anywhere; }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input, select { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:#0e1726; color:var(--ink); font-size:13px; }
+  .row { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr)); gap:12px; }
+  pre { background:#0e1726; border:1px solid var(--line); border-radius:10px; padding:14px; font-size:12px; overflow:auto; }
+  button { margin-top:12px; background:var(--amber); color:#0b0f19; border:0; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; }
+  .small { font-size:12px; color:var(--muted); margin-top:8px; }
+  a { color: var(--cyan); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Dust 9B + 3D CAD — nastavenia</h1>
+  <p class="sub">Konfigurácia pre generovanie 3D modelov: Dust 9B (LLM), text-to-cad a Forma/Sculta.</p>
+
+  <div class="banner" role="alert"><b>Dust 9B</b> je 9B model (Qwen3.5-9B fine-tune, licencia cc-by-nc-4.0) a na bf16 potrebuje ~40 GB GPU. <b>Tento počítač:</b> AMD Ryzen 7 PRO 8845HS s Radeon 780M (bez CUDA) a 15,3 GB RAM — bf16 váhy (~18 GB) sa nezmestia. Reálna cesta je <b>Q4 GGUF</b> (~6 GB) cez llama.cpp / Ollama / LM Studio na CPU+iGPU. Všetky backendy sú nižšie a adaptér ich podporuje.</div>
+
+  <h2>Model na stiahnutie</h2>
+  <a class="hf" href="https://huggingface.co/Sandflow/dust-research-v1-9b" target="_blank" rel="noopener noreferrer">⬇ huggingface.co/Sandflow/dust-research-v1-9b</a>
+  <div class="small">Sand3D runtime: <a href="https://github.com/Sandflow-ai/sand3d" target="_blank" rel="noopener noreferrer">github.com/Sandflow-ai/sand3d</a></div>
+
+  <h2>Podporované backendy</h2>
+  <table>
+    <thead><tr><th>Backend</th><th>Adresa</th><th>Ako spustiť</th></tr></thead>
+    <tbody>
+      <tr><td><b>Ollama</b></td><td><code>http://127.0.0.1:11434/v1</code></td><td><code>ollama serve</code> + GGUF Modelfile</td></tr>
+      <tr><td><b>LM Studio</b></td><td><code>http://127.0.0.1:1234/v1</code></td><td>Developer → Start Server</td></tr>
+      <tr><td><b>llama.cpp</b></td><td><code>http://127.0.0.1:8080/v1</code></td><td><code>llama-server -m dust.gguf --mmproj mmproj.gguf</code></td></tr>
+      <tr><td><b>vLLM</b></td><td><code>http://127.0.0.1:8000/v1</code></td><td><code>vllm serve Sandflow/dust-research-v1-9b</code></td></tr>
+      <tr><td><b>SGLang</b></td><td><code>http://127.0.0.1:30000/v1</code></td><td><code>python -m sglang.launch_server …</code></td></tr>
+      <tr><td><b>HF Inference Endpoint</b></td><td><code>https://…endpoints.huggingface.cloud/v1</code></td><td>Deploy na huggingface.co + HF token</td></tr>
+      <tr><td><b>OpenAI-compatible</b></td><td>ľubovoľná URL</td><td>LocalAI, Jan, KoboldCpp, text-generation-webui…</td></tr>
+      <tr><td><b>Transformers</b></td><td>lokálne váhy</td><td><code>AutoModelForImageTextToText</code></td></tr>
+      <tr><td><b>Unsloth</b></td><td>lokálne váhy, 4-bit</td><td><code>FastModel.from_pretrained(load_in_4bit=True)</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>settings.json</h2>
+  <div class="grid">
+    <div class="card">
+      <label for="backend">Backend</label>
+      <select id="backend">
+        <option value="auto">auto (detect)</option>
+        <option value="ollama">ollama</option>
+        <option value="lmstudio">lmstudio</option>
+        <option value="llamacpp">llamacpp</option>
+        <option value="vllm">vllm</option>
+        <option value="sglang">sglang</option>
+        <option value="hf-endpoint">hf-endpoint</option>
+        <option value="openai-compatible">openai-compatible</option>
+        <option value="transformers">transformers</option>
+        <option value="unsloth">unsloth</option>
+      </select>
+      <label for="endpoint">Endpoint (voliteľné – prepíše URL backendu)</label>
+      <input id="endpoint" placeholder="http://127.0.0.1:11434/v1/chat/completions">
+      <label for="model">Model</label>
+      <input id="model" placeholder="Sandflow/dust-research-v1-9b">
+    </div>
+    <div class="card">
+      <label for="temp">Temperature</label>
+      <input id="temp" type="number" step="0.05" min="0" max="2" value="0.2">
+      <label for="maxtok">Max tokens</label>
+      <input id="maxtok" type="number" min="1" value="4096">
+      <label for="auth">API key (env premenná)</label>
+      <input id="auth" value="DUST_API_KEY">
+      <label for="path">Lokálna cesta k váhám (transformers/unsloth)</label>
+      <input id="path" placeholder="C:/models/dust-9b">
+    </div>
+  </div>
+
+  <pre id="json"></pre>
+  <button id="copy" type="button">Kopírovať settings.json</button>
+  <div class="small" id="status"></div>
+
+  <h2>Použitie</h2>
+  <pre>python dust_generate.py "a 21700 battery holder, 3 cells" --backend ollama --out holder.sand3d.py
+python check_sand3d.py holder.sand3d.py</pre>
+</div>
+<script>
+  var fields = ['backend','endpoint','model','temp','maxtok','auth','path'];
+  var out = document.getElementById('json');
+  function val(id) { return document.getElementById(id).value.trim(); }
+  function build() {
+    var s = {
+      backend: val('backend'),
+      endpoint: val('endpoint') || null,
+      api_key_env: val('auth') || 'DUST_API_KEY',
+      model: val('model') || null,
+      temperature: Number(val('temp') || 0.2),
+      max_tokens: Number(val('maxtok') || 4096),
+      timeout_s: 600,
+      local: { model_path: val('path') || null, device_map: 'auto', load_in_4bit: false },
+      hf: { repo_url: 'https://huggingface.co/Sandflow/dust-research-v1-9b' }
+    };
+    out.textContent = JSON.stringify(s, null, 2);
+    return s;
+  }
+  fields.forEach(function (id) { document.getElementById(id).addEventListener('input', build); });
+  document.getElementById('copy').addEventListener('click', function () {
+    var text = out.textContent;
+    var status = document.getElementById('status');
+    function done(ok) { status.textContent = ok ? 'Skopírované do schránky.' : 'Kopírovanie zlyhalo — vyber text ručne.'; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
+    } else { done(false); }
+  });
+  build();
+</script>
+</body>
+</html>

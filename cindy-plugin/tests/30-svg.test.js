@@ -1,0 +1,21 @@
+const assert = require('node:assert/strict');
+const E = require('../src/10-engine.js');
+const D = require('../src/20-diagrams.js');
+const S = require('../src/30-svg.js');
+const H = require('../src/35-html.js');
+
+const plan = E.buildPlan({ target_voltage: 48, cell_count: 50, cell_capacity_mah: 5000 });
+const svg = S.renderSvg(D.buildWiringModel(plan));
+assert.ok(svg.startsWith('<?xml version="1.0"'));
+assert.ok(svg.includes('</svg>'));
+assert.ok(svg.includes('viewBox="0 0 '));
+assert.ok((svg.match(/<rect/g) || []).length > 20);
+assert.ok(S.renderShapeSvg(D.mkText(1, 2, '<x>&', {})));
+const labels = H.buildLabelSheetHtml(plan);
+assert.ok(labels.includes('C001'));
+assert.ok(labels.includes('Print label sheet'));
+assert.ok(!labels.includes('C050'));
+const index = H.buildIndexHtml(plan, [{ name: 'a.pdf', bytes: 10 }], svg, svg);
+assert.ok(index.includes('Cell assignment'));
+assert.ok(index.includes('a.pdf'));
+console.log('30-svg tests passed');

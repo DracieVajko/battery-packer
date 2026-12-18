@@ -1,0 +1,41 @@
+{
+  "name": "Sample 1 - 3S1P stick pack (3 matched cells, P=1)",
+  "checks": [
+    {
+      "path": "configuration.series",
+      "equals": 3
+    },
+    {
+      "path": "configuration.parallel",
+      "equals": 1
+    },
+    {
+      "path": "configuration.cells_used",
+      "equals": 3
+    },
+    {
+      "path": "configuration.cells_spare",
+      "equals": 0
+    },
+    {
+      "path": "configuration.nominal_v",
+      "equals": 10.8
+    },
+    {
+      "path": "configuration.full_charge_v",
+      "equals": 12.6
+    },
+    {
+      "path": "configuration.capacity_ah",
+      "equals": 5
+    },
+    {
+      "path": "configuration.energy_wh",
+      "equals": 54
+    },
+    {
+      "path": "current_sharing.per_cell_current.max_a",
+      "equals": 8
+    }
+  ]
+}

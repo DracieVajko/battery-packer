@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const U = require('../src/00-utils.js');
+
+assert.equal(U.padNum(7, 3), '007');
+assert.equal(U.round2(1.234), 1.23);
+assert.equal(U.round1(1.25), 1.3);
+assert.equal(U.clampInt(99, 1, 10), 10);
+assert.equal(U.clampInt('x', 1, 10, 5), 5);
+assert.equal(U.xmlEscape('<a & "b">'), '&lt;a &amp; &quot;b&quot;&gt;');
+assert.deepEqual(U.hexToRgb01('#f59e0b').map(v => Math.round(v * 255)), [245, 158, 11]);
+assert.deepEqual(U.utf8Bytes('A'), [65]);
+assert.equal(U.utf8Bytes('Ω').length, 2);
+const bytes = [0, 1, 2, 250, 255, 17];
+assert.equal(U.bytesToBase64(bytes), Buffer.from(bytes).toString('base64'));
+assert.equal(U.crc32Bytes(U.utf8Bytes('hello')), 0x3610a686);
+assert.deepEqual(U.u32be(0x01020304), [1, 2, 3, 4]);
+assert.deepEqual(U.u16le(0x1234), [0x34, 0x12]);
+assert.deepEqual(U.u32le(0x12345678), [0x78, 0x56, 0x34, 0x12]);
+assert.equal(U.toPdfAscii('č š ž'), 'c s z');
+assert.equal(U.sanitizeSegment('  my pack!  ', 'default'), 'my-pack');
+assert.match(U.nowIsoDate(), /^\d{4}-\d{2}-\d{2}$/);
+console.log('00-utils tests passed');

@@ -1,0 +1,9 @@
+{
+  "project_name": "Sample 1 - 10.8V 3S1P stick pack",
+  "revision": "A",
+  "series_count": 3,
+  "cell_count": 3,
+  "cell_capacity_mah": 5000,
+  "cell_internal_resistance_mohm": 12,
+  "output_subdir": "sample-1-3s1p-stick"
+}

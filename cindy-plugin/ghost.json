@@ -1,0 +1,677 @@
+{
+  "schemaVersion": 3,
+  "minCindyVersion": "1.10.0",
+  "id": "battery-packer",
+  "name": "Battery Pack Builder",
+  "description": "Preliminary battery pack estimator (estimate — NOT construction-approved): uniform 21700 SxP layout, capacity grouping, netlist, heuristic BMS/fuse placeholders, PDF/XLSX/SVG/GLB/STL visualisation, labels and package export with warnings.",
+  "whenToUse": "preliminary concept/estimate of a 21700 battery pack (e.g. 48V from 50 cells): uniform SxP config, capacity grouping, wiring/netlist, generic BMS topology, labels, casing estimate, 3D visualisation, PDF/XLSX. Not construction-approved; exact datasheets and qualified review required.",
+  "icon": "assets/icon.png",
+  "version": "2.3.0",
+  "entry": "main.js",
+  "command": "battery-packer",
+  "tools": [
+    {
+      "name": "build_battery_package",
+      "description": "MAIN TOOL. Builds a PRELIMINARY battery pack estimate (not construction-approved) from cells and exports a package into the task working directory: preliminary PDF report (cover, design-status/warnings banner, electrical design, netlist, cell map, wiring diagram, preliminary nickel schedule, generic BMS topology reference, mechanical/casing estimate, BOM, verification-gate checklist, labels), XLSX workbook, SVG wiring, SVG mechanical, 3D visualisation (GLB/STL), labels (HTML/CSV), spec JSON, README and HTML overview. Uniform SxP topology is enforced (all series groups have exactly P cells; extras are spares). Cell electrical/mechanical values come from a generic 21700 profile unless cell_profile overrides are supplied; BMS/fuse/charge/nickel values are heuristic placeholders, no thermal/electrothermal/ageing model, STL is a multi-part visualisation mesh. Engineering notes are optional via engineering_notes; otherwise deterministic verification-gate notes are used.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_name": {
+            "type": "string",
+            "description": "Project name shown on reports and labels (default 'Battery Pack')"
+          },
+          "revision": {
+            "type": "string",
+            "description": "Revision letter/number, e.g. 'A' (default 'A')"
+          },
+          "cell_model": {
+            "type": "string",
+            "description": "Cell size/model; currently only 21700 profile is supported (generic size/profile defaults, NOT a manufacturer datasheet)"
+          },
+          "cells": {
+            "type": "array",
+            "description": "Explicit list of cells with id, capacity_mah and optional internal_resistance_mohm",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "capacity_mah": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "internal_resistance_mohm": {
+                  "type": "number",
+                  "minimum": 0.1
+                }
+              },
+              "required": [
+                "capacity_mah"
+              ]
+            }
+          },
+          "capacities": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Alternative simple list of capacities in mAh"
+          },
+          "cell_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Generate N identical cells (use with cell_capacity_mah and cell_internal_resistance_mohm)"
+          },
+          "cell_capacity_mah": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Capacity for generated cells (default 5000)"
+          },
+          "cell_internal_resistance_mohm": {
+            "type": "number",
+            "minimum": 0.1,
+            "description": "Internal resistance for generated cells (default 12 mOhm)"
+          },
+          "target_voltage": {
+            "type": "number",
+            "description": "Nominal target voltage in V (e.g. 48). Plugin selects the closest series count automatically"
+          },
+          "series_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Explicit series count (overrides target_voltage selection)"
+          },
+          "max_cell_difference_mah": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Max capacity difference between parallel cells in one group (mAh). Default ~3% of mean capacity"
+          },
+          "max_pack_difference_mah": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Max design capacity difference between series groups (mAh). Default ~5% of expected group capacity"
+          },
+          "capacity_target": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional capacity target per parallel group (mAh)"
+          },
+          "engineering_notes": {
+            "type": "string",
+            "description": "Optional engineering notes text supplied by the calling agent/LLM (preliminary verification gates, datasheet checks; not generic construction instructions). Displayed in PDF/HTML/JSON as provided-by-agent."
+          },
+          "disable_llm": {
+            "type": "boolean",
+            "description": "Deprecated compatibility flag; deterministic notes are used when engineering_notes is omitted"
+          },
+          "output_subdir": {
+            "type": "string",
+            "description": "Relative folder name inside the task working directory for the exported files (default 'battery-pack-output')"
+          },
+          "cell_profile": {
+            "type": "object",
+            "description": "Optional datasheet-backed cell profile overrides (values are user-provided; verify against exact datasheet). Improves traceability over generic 21700 defaults.",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Cell model/datasheet label (e.g. manufacturer + model)"
+              },
+              "nominal_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "min_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "recommended_cutoff_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "typical_current_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_continuous_a": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Datasheet continuous discharge limit per cell (A)"
+              },
+              "diameter_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "length_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "pitch_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "holder_wall_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "holder_height_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "weight_g": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "bms_profile": {
+            "type": "object",
+            "description": "Optional exact BMS datasheet values. Supplied values are checked in protection coordination; nothing is invented.",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "max_continuous_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_charge_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "min_voltage_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_voltage_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "series_supported": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "peak_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "balance_wires": {
+                "type": "integer",
+                "minimum": 2
+              }
+            }
+          },
+          "fuse_profile": {
+            "type": "object",
+            "description": "Optional exact fuse datasheet values.",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "rating_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "voltage_rating_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "interrupt_rating_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "time_constant_ms": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "wire_profile": {
+            "type": "object",
+            "description": "Optional conductor data (ampacity for the intended installation).",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "ampacity_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "cross_section_mm2": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "insulation_temp_c": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "connector_profile": {
+            "type": "object",
+            "description": "Optional connector datasheet values.",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "rating_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rating_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "prospective_short_circuit_a": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Optional prospective fault current (A) from a fault study, used to check fuse interrupt rating. Not derived by the plugin."
+          },
+          "thermal": {
+            "type": "object",
+            "description": "Optional first-order thermal inputs. Defaults: ambient 25 C, h = 5 W/m2K, current = cell-limited estimate, R = cell-side pack IR.",
+            "properties": {
+              "ambient_c": {
+                "type": "number"
+              },
+              "cooling_coefficient_w_per_m2k": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "current_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "effective_resistance_mohm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "cell_cp_j_per_kgk": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "discharge_current_a": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Optional pack discharge current (A) used for the first-order current-sharing estimate. Default: the cell-limited continuous estimate."
+          },
+          "layout_cols": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional forced number of group columns in the mechanical grid (default: automatic aspect-ratio choice). Rows follow as ceil(series / layout_cols)."
+          }
+        }
+      }
+    },
+    {
+      "name": "generate_assembly_plan",
+      "description": "Computes the preliminary estimate plan in memory without writing files: uniform SxP configuration, cell assignment per group, netlist, preliminary nickel schedule, generic BMS topology reference, casing estimates, BOM, labels, verification checklist, and SVG wiring/mechanical diagrams. NOT construction-approved; see warnings.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "project_name": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "cell_model": {
+            "type": "string",
+            "description": "Cell size/model (21700 generic profile unless cell_profile provided)"
+          },
+          "cells": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "capacity_mah": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "internal_resistance_mohm": {
+                  "type": "number",
+                  "minimum": 0.1
+                }
+              },
+              "required": [
+                "capacity_mah"
+              ]
+            }
+          },
+          "capacities": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          },
+          "cell_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cell_capacity_mah": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cell_internal_resistance_mohm": {
+            "type": "number",
+            "minimum": 0.1
+          },
+          "target_voltage": {
+            "type": "number"
+          },
+          "series_count": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_cell_difference_mah": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_pack_difference_mah": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "capacity_target": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "cell_profile": {
+            "type": "object",
+            "description": "Optional datasheet-backed cell profile overrides (values are user-provided; verify against exact datasheet). Improves traceability over generic 21700 defaults.",
+            "properties": {
+              "label": {
+                "type": "string",
+                "description": "Cell model/datasheet label (e.g. manufacturer + model)"
+              },
+              "nominal_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "min_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "recommended_cutoff_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "typical_current_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_continuous_a": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Datasheet continuous discharge limit per cell (A)"
+              },
+              "diameter_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "length_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "pitch_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "holder_wall_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "holder_height_mm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "weight_g": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "bms_profile": {
+            "type": "object",
+            "description": "Optional exact BMS datasheet values. Supplied values are checked in protection coordination; nothing is invented.",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "max_continuous_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_charge_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "min_voltage_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "max_voltage_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "series_supported": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "peak_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "balance_wires": {
+                "type": "integer",
+                "minimum": 2
+              }
+            }
+          },
+          "fuse_profile": {
+            "type": "object",
+            "description": "Optional exact fuse datasheet values.",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "rating_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "voltage_rating_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "interrupt_rating_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "time_constant_ms": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "wire_profile": {
+            "type": "object",
+            "description": "Optional conductor data (ampacity for the intended installation).",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "ampacity_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "cross_section_mm2": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "insulation_temp_c": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "connector_profile": {
+            "type": "object",
+            "description": "Optional connector datasheet values.",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "rating_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "rating_v": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "prospective_short_circuit_a": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Optional prospective fault current (A) from a fault study, used to check fuse interrupt rating. Not derived by the plugin."
+          },
+          "thermal": {
+            "type": "object",
+            "description": "Optional first-order thermal inputs. Defaults: ambient 25 C, h = 5 W/m2K, current = cell-limited estimate, R = cell-side pack IR.",
+            "properties": {
+              "ambient_c": {
+                "type": "number"
+              },
+              "cooling_coefficient_w_per_m2k": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "current_a": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "effective_resistance_mohm": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              },
+              "cell_cp_j_per_kgk": {
+                "type": "number",
+                "exclusiveMinimum": 0
+              }
+            }
+          },
+          "discharge_current_a": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "description": "Optional pack discharge current (A) used for the first-order current-sharing estimate. Default: the cell-limited continuous estimate."
+          },
+          "layout_cols": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Optional forced number of group columns in the mechanical grid (default: automatic aspect-ratio choice). Rows follow as ceil(series / layout_cols)."
+          }
+        }
+      }
+    },
+    {
+      "name": "pack_cells",
+      "description": "[LEGACY compatibility tool — prefer build_battery_package / generate_assembly_plan] Legacy-compatible packer: groups capacities (mAh) into UNIFORM series-parallel groups (all groups have floor(N/S) cells; extras discarded as spares). Returns pack list, capacity deltas and discarded cells.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "series_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of series groups (S)"
+          },
+          "capacities": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Cell capacities in mAh"
+          },
+          "max_cell_difference_mah": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_pack_difference_mah": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "capacity_target": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "verbose": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "series_count",
+          "max_cell_difference_mah",
+          "max_pack_difference_mah"
+        ]
+      }
+    },
+    {
+      "name": "validate_pack",
+      "description": "[LEGACY compatibility tool] Validates an existing list of UNIFORM packs against capacity-difference limits; rejects non-uniform group sizes.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "packs": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          },
+          "max_pack_differential": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "max_difference_between_packs": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "series_count": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "packs",
+          "max_pack_differential",
+          "max_difference_between_packs",
+          "series_count"
+        ]
+      }
+    },
+    {
+      "name": "hello",
+      "description": "Returns plugin version confirmation.",
+      "parameters": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  ]
+}

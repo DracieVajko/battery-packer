@@ -1,0 +1,15 @@
+units("mm")
+W = 145
+D = 167.5
+H = 88.5
+wall = 2.5
+lid_t = 2
+
+casing = box(W, D, H, z0=0)
+  | bevel(vertical, 1.5, segs=2)
+  | shell(wall, open_top=true)
+  | mat("petg_dark", color=(0.14, 0.18, 0.26), roughness=0.62)
+
+lid = box(W, D, lid_t, z0=H + 6)
+  | bevel(vertical, 1.5, segs=2)
+  | mat("petg_lid", color=(0.20, 0.25, 0.34), roughness=0.55)

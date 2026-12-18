@@ -1,0 +1,45 @@
+{
+  "name": "Sample 2 - 8S4P e-bike with mixed capacity and IR",
+  "checks": [
+    {
+      "path": "configuration.series",
+      "equals": 8
+    },
+    {
+      "path": "configuration.parallel",
+      "equals": 4
+    },
+    {
+      "path": "configuration.cells_used",
+      "equals": 32
+    },
+    {
+      "path": "configuration.cells_spare",
+      "equals": 0
+    },
+    {
+      "path": "current_sharing.discharge_current_a",
+      "equals": 24
+    },
+    {
+      "path": "current_sharing.per_cell_current.max_a",
+      "min": 8.01
+    },
+    {
+      "path": "current_sharing.per_cell_current.max_over_mean_ratio",
+      "min": 1.01
+    },
+    {
+      "path": "ir_balancing.max_group_ir_after_mohm",
+      "maxPath": "ir_balancing.max_group_ir_before_mohm"
+    },
+    {
+      "path": "mechanical.grid_cols",
+      "equals": 2
+    },
+    {
+      "path": "mechanical.grid_rows",
+      "equals": 4
+    }
+  ]
+}
