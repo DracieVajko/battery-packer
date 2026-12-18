@@ -55,8 +55,8 @@ for t in tests/*.test.js; do node "$t"; done
 node tests/ui.test.js             # Playwright UI/a11y/responsive/visual suite
 ```
 
-Install into Cindy with the Forge tools (`ghost_forge_install` on `cindy-plugin/`), or use
-the packaged `battery-packer-2.3.0.cindy`.
+Install into Cindy with the Forge tools (`ghost_forge_install` on `cindy-plugin/`);
+`ghost_forge_pack` produces the `.cindy` bundle.
 
 Tools: `build_battery_package` (main), `generate_assembly_plan`, `pack_cells`,
 `validate_pack`, `hello`.
