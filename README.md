@@ -1,29 +1,141 @@
 # battery-packer
-Python program to build multi-cell battery packs
 
+Battery pack design toolkit: a Python capacity packer, a Cindy plugin that produces a full
+preliminary design package (PDF, XLSX, SVG, GLB/STL, labels), test samples, and a 3D CAD
+pipeline (Forma/Sculta, text-to-cad, Dust 9B).
 
-Example
+> **Status:** the generated designs are **preliminary estimates** and are **NOT
+> construction-approved**. Every export carries warnings and placeholder components.
+> Exact cell/BMS datasheets, component selection, thermal/protection validation and
+> qualified engineering review are required before building anything.
+
+## What is in the repository
+
+| Path | What it is |
+| --- | --- |
+| `packer.py` | The original Python capacity packer (uniform S×P grouping, capacity limits, discarded cells) |
+| `test_packer.py` | 8 unittest tests for the packer |
+| `cindy-plugin/` | **Battery Pack Builder** Cindy plugin v2.3.0: engine, PDF/XLSX/SVG/GLB/STL renderers, manifest, 16 JS test files, UI/accessibility suite |
+| `samples/` | Three deliberately different sample packs with expectations and a runner |
+| `cad-pipeline/` | 3D modeling: Forma/Sculta scripts, text-to-cad (`cad`) model, Dust 9B backend adapter and settings |
+
+## Requirements
+
+| Part | Needs |
+| --- | --- |
+| Python packer | Python 3.12+ (no third-party packages) |
+| Cindy plugin | Node.js 20+ (build and tests), Cindy app to install it |
+| UI tests | Playwright (`npm i -D playwright && npx playwright install`) |
+| 3D CAD | `uv` + `cad` (`uv tool install cad`), Cindy with the Forma (Sculta) plugin |
+| Dust 9B | GPU with ~40 GB for bf16 (or a Q4 GGUF on CPU/iGPU), see `cad-pipeline/README.md` |
+
+## Quick start
+
+### 1. Python packer
+
+```bash
+python packer.py --csv_file_name=capacities.csv --series_count=13 \
+  --max_cell_difference_mah=100 --max_pack_difference_mah=750
+# short flags: -f capacities.txt -s 13 -c 100 -p 750 -v
 ```
-Loaded 635 capacities from CSV:
-[3440, 3417, 3403, 3395, 3395, 3385, 3382, 3381, 3378, 3368, 3366, 3346, 3346, 3345, 3341, 3340, 3334, 3332, 3331, 3327, 3324, 3314, 3309, 3309, 3308, 3287, 3284, 3284, 3280, 3273, 3271, 3269, 3267, 3267, 3264, 3256, 3251, 3250, 3244, 3233, 3229, 3221, 3208, 3201, 3173, 3133, 3132, 3129, 3118, 3118, 3115, 3104, 3079, 3078, 3076, 3075, 3073, 3073, 3062, 3062, 3061, 3061, 3060, 3058, 3056, 3054, 3044, 3044, 3044, 3043, 3041, 3040, 3038, 3038, 3033, 3031, 3031, 3030, 3029, 3028, 3026, 3026, 3020, 3020, 3020, 3019, 3017, 3012, 3012, 3010, 3009, 3008, 3007, 3000, 2998, 2998, 2994, 2986, 2986, 2982, 2982, 2977, 2973, 2972, 2966, 2966, 2964, 2962, 2962, 2962, 2961, 2956, 2955, 2952, 2952, 2949, 2948, 2946, 2945, 2944, 2941, 2939, 2938, 2937, 2937, 2931, 2930, 2930, 2928, 2926, 2926, 2926, 2925, 2923, 2922, 2915, 2914, 2913, 2913, 2912, 2911, 2909, 2907, 2905, 2900, 2893, 2890, 2885, 2885, 2884, 2884, 2880, 2872, 2869, 2869, 2864, 2859, 2858, 2853, 2844, 2842, 2833, 2827, 2826, 2819, 2818, 2803, 2801, 2782, 2741, 2709, 2709, 2679, 2674, 2649, 2617, 2609, 2606, 2575, 2547, 2544, 2526, 2521, 2514, 2506, 2506, 2502, 2501, 2498, 2498, 2495, 2494, 2476, 2474, 2467, 2462, 2461, 2460, 2444, 2441, 2439, 2439, 2439, 2436, 2436, 2435, 2434, 2431, 2431, 2431, 2429, 2429, 2427, 2422, 2415, 2414, 2414, 2413, 2412, 2412, 2412, 2411, 2410, 2406, 2405, 2401, 2400, 2399, 2396, 2395, 2393, 2392, 2390, 2386, 2385, 2382, 2380, 2376, 2375, 2375, 2374, 2374, 2368, 2365, 2365, 2365, 2364, 2364, 2364, 2364, 2363, 2362, 2362, 2361, 2361, 2360, 2358, 2358, 2355, 2355, 2354, 2350, 2347, 2347, 2346, 2344, 2342, 2335, 2332, 2331, 2331, 2326, 2326, 2325, 2323, 2323, 2322, 2320, 2320, 2318, 2317, 2317, 2317, 2315, 2310, 2307, 2305, 2305, 2304, 2302, 2301, 2301, 2299, 2298, 2296, 2296, 2294, 2294, 2294, 2291, 2291, 2290, 2288, 2288, 2283, 2278, 2276, 2276, 2276, 2266, 2265, 2265, 2264, 2260, 2258, 2257, 2256, 2254, 2254, 2253, 2246, 2243, 2240, 2240, 2238, 2233, 2229, 2225, 2224, 2222, 2218, 2218, 2216, 2215, 2214, 2212, 2210, 2209, 2208, 2205, 2203, 2201, 2198, 2198, 2194, 2193, 2185, 2181, 2181, 2179, 2165, 2158, 2157, 2153, 2147, 2143, 2140, 2127, 2127, 2126, 2124, 2122, 2122, 2120, 2120, 2118, 2117, 2116, 2115, 2111, 2108, 2108, 2106, 2106, 2104, 2101, 2094, 2094, 2091, 2091, 2089, 2084, 2081, 2070, 2067, 2065, 2055, 2042, 2042, 2039, 2038, 2032, 2032, 2031, 2030, 2025, 2023, 2022, 2020, 2007, 2004, 2002, 2001, 2001, 2000, 1998, 1982, 1980, 1978, 1975, 1971, 1968, 1955, 1954, 1950, 1936, 1936, 1931, 1915, 1913, 1911, 1910, 1902, 1902, 1896, 1893, 1889, 1887, 1885, 1883, 1882, 1882, 1882, 1882, 1880, 1880, 1880, 1875, 1872, 1865, 1865, 1864, 1860, 1860, 1857, 1852, 1850, 1847, 1845, 1844, 1844, 1843, 1837, 1835, 1830, 1829, 1827, 1823, 1821, 1817, 1815, 1813, 1811, 1811, 1810, 1808, 1803, 1799, 1785, 1770, 1762, 1758, 1757, 1755, 1753, 1753, 1748, 1741, 1724, 1723, 1703, 1699, 1692, 1690, 1687, 1685, 1683, 1676, 1675, 1670, 1666, 1662, 1658, 1655, 1650, 1650, 1643, 1632, 1629, 1617, 1609, 1602, 1598, 1588, 1579, 1576, 1573, 1560, 1528, 1523, 1479, 1475, 1440, 1437, 1431, 1430, 1428, 1415, 1414, 1411, 1402, 1392, 1389, 1385, 1382, 1381, 1374, 1372, 1372, 1366, 1365, 1364, 1363, 1356, 1347, 1346, 1326, 1322, 1321, 1317, 1303, 1301, 1281, 1271, 1264, 1259, 1254, 1230, 1230, 1230, 1216, 1211, 1210, 1204, 1202, 1202, 1192, 1179, 1175, 1171, 1166, 1160, 1149, 1145, 1143, 1142, 1141, 1140, 1138, 1137, 1131, 1128, 1103, 1100, 1097, 1093, 1065, 1064, 1059, 1056, 1054, 1037, 1028, 1004, 1003, 995, 990, 987, 982, 970, 966, 963, 945, 943, 941, 940, 915, 910, 901, 898, 886, 881, 872, 868, 867, 865, 857, 855, 855, 847, 840, 837, 833, 822, 818, 804, 798, 792, 790, 788, 780, 774, 774, 774, 767, 766, 763, 760, 759, 739, 736, 713, 703, 691, 560]
-Computing 14S battery with parallel packs differing by a maximum of 200 mAh and series packs differing by a maximum of 2400 mAh. Initial capacity target is `100000` mAh...
-Pack 0 (Capacity: 76107 mAh: Delta: 131 mAh (3.808%)): [3440, 3417, 3403, 3395, 3395, 3385, 3382, 3381, 3378, 3368, 3366, 3346, 3346, 3345, 3341, 3340, 3334, 3332, 3331, 3327, 3324, 3314, 3309]
-Pack 1 (Capacity: 75168 mAh: Delta: 177 mAh (5.349%)): [3309, 3308, 3287, 3284, 3284, 3280, 3273, 3271, 3269, 3267, 3267, 3264, 3256, 3251, 3250, 3244, 3233, 3229, 3221, 3208, 3201, 3173, 3133, 3132]
-Pack 2 (Capacity: 76000 mAh: Delta: 89 mAh (2.844%)): [3129, 3118, 3118, 3115, 3104, 3079, 3078, 3076, 3075, 3073, 3073, 3062, 3062, 3061, 3061, 3060, 3058, 3056, 3054, 3044, 3044, 3044, 3043, 3041, 3040]
-Pack 3 (Capacity: 74850 mAh: Delta: 44 mAh (1.448%)): [3038, 3038, 3033, 3031, 3031, 3030, 3029, 3028, 3026, 3026, 3020, 3020, 3020, 3019, 3017, 3012, 3012, 3010, 3009, 3008, 3007, 3000, 2998, 2998, 2994]
-Pack 4 (Capacity: 76388 mAh: Delta: 48 mAh (1.608%)): [2986, 2986, 2982, 2982, 2977, 2973, 2972, 2966, 2966, 2964, 2962, 2962, 2962, 2961, 2956, 2955, 2952, 2952, 2949, 2948, 2946, 2945, 2944, 2941, 2939, 2938]
-Pack 5 (Capacity: 75010 mAh: Delta: 52 mAh (1.771%)): [2937, 2937, 2931, 2930, 2930, 2928, 2926, 2926, 2926, 2925, 2923, 2922, 2915, 2914, 2913, 2913, 2912, 2911, 2909, 2907, 2905, 2900, 2893, 2890, 2885, 2885]
-Pack 6 (Capacity: 75485 mAh: Delta: 182 mAh (6.955%)): [2617, 2609, 2606, 2575, 2547, 2544, 2526, 2521, 2514, 2506, 2506, 2502, 2501, 2498, 2498, 2495, 2494, 2476, 2474, 2467, 2462, 2461, 2460, 2444, 2441, 2439, 2439, 2439, 2436, 2436, 2435]
-Pack 7 (Capacity: 76032 mAh: Delta: 58 mAh (2.383%)): [2434, 2431, 2431, 2431, 2429, 2429, 2427, 2422, 2415, 2414, 2414, 2413, 2412, 2412, 2412, 2411, 2410, 2406, 2405, 2401, 2400, 2399, 2396, 2395, 2393, 2392, 2390, 2386, 2385, 2382, 2380, 2376]
-Pack 8 (Capacity: 76923 mAh: Delta: 44 mAh (1.853%)): [2375, 2375, 2374, 2374, 2368, 2365, 2365, 2365, 2364, 2364, 2364, 2364, 2363, 2362, 2362, 2361, 2361, 2360, 2358, 2358, 2355, 2355, 2354, 2350, 2347, 2347, 2346, 2344, 2342, 2335, 2332, 2331, 2331]
-Pack 9 (Capacity: 75504 mAh: Delta: 38 mAh (1.634%)): [2326, 2326, 2325, 2323, 2323, 2322, 2320, 2320, 2318, 2317, 2317, 2317, 2315, 2310, 2307, 2305, 2305, 2304, 2302, 2301, 2301, 2299, 2298, 2296, 2296, 2294, 2294, 2294, 2291, 2291, 2290, 2288, 2288]
-Pack 10 (Capacity: 75106 mAh: Delta: 74 mAh (3.241%)): [2283, 2278, 2276, 2276, 2276, 2266, 2265, 2265, 2264, 2260, 2258, 2257, 2256, 2254, 2254, 2253, 2246, 2243, 2240, 2240, 2238, 2233, 2229, 2225, 2224, 2222, 2218, 2218, 2216, 2215, 2214, 2212, 2210, 2209]
-Pack 11 (Capacity: 75816 mAh: Delta: 102 mAh (4.62%)): [2208, 2205, 2203, 2201, 2198, 2198, 2194, 2193, 2185, 2181, 2181, 2179, 2165, 2158, 2157, 2153, 2147, 2143, 2140, 2127, 2127, 2126, 2124, 2122, 2122, 2120, 2120, 2118, 2117, 2116, 2115, 2111, 2108, 2108, 2106, 2106]
-Pack 12 (Capacity: 74784 mAh: Delta: 136 mAh (6.464%)): [2104, 2101, 2094, 2094, 2091, 2091, 2089, 2084, 2081, 2070, 2067, 2065, 2055, 2042, 2042, 2039, 2038, 2032, 2032, 2031, 2030, 2025, 2023, 2022, 2020, 2007, 2004, 2002, 2001, 2001, 2000, 1998, 1982, 1980, 1978, 1975, 1971, 1968]
-Pack 13 (Capacity: 75317 mAh: Delta: 118 mAh (6.036%)): [1955, 1954, 1950, 1936, 1936, 1931, 1915, 1913, 1911, 1910, 1902, 1902, 1896, 1893, 1889, 1887, 1885, 1883, 1882, 1882, 1882, 1882, 1880, 1880, 1880, 1875, 1872, 1865, 1865, 1864, 1860, 1860, 1857, 1852, 1850, 1847, 1845, 1844, 1844, 1843, 1837]
 
-Pack is valid. Created 14S 74.78 Ah (3769.0 Wh) battery pack.
-Maximum capacity delta between packs is 2139 (2.781%)
-Total Cells: 427 / 635
-Discarded Cells: 208 -> [2884, 2884, 2880, 2872, 2869, 2869, 2864, 2859, 2858, 2853, 2844, 2842, 2833, 2827, 2826, 2819, 2818, 2803, 2801, 2782, 2741, 2709, 2709, 2679, 2674, 2649, 1632, 1629, 1617, 1609, 1602, 1598, 1588, 1579, 1576, 1573, 1560, 1528, 1523, 1479, 1475, 1028, 1004, 1003, 995, 990, 987, 982, 970, 966, 963, 1835, 1830, 1829, 1827, 1823, 1821, 1817, 1815, 1813, 1811, 1811, 1810, 1808, 1803, 1799, 1785, 1770, 1762, 1758, 1757, 1755, 1753, 1753, 1748, 1741, 1724, 1723, 1703, 1699, 1692, 1690, 1687, 1685, 1683, 1676, 1675, 1670, 1666, 1662, 1658, 1655, 1650, 1650, 1643, 1440, 1437, 1431, 1430, 1428, 1415, 1414, 1411, 1402, 1392, 1389, 1385, 1382, 1381, 1374, 1372, 1372, 1366, 1365, 1364, 1363, 1356, 1347, 1346, 1326, 1322, 1321, 1317, 1303, 1301, 1281, 1271, 1264, 1259, 1254, 1230, 1230, 1230, 1216, 1211, 1210, 1204, 1202, 1202, 1192, 1179, 1175, 1171, 1166, 1160, 1149, 1145, 1143, 1142, 1141, 1140, 1138, 1137, 1131, 1128, 1103, 1100, 1097, 1093, 1065, 1064, 1059, 1056, 1054, 1037, 945, 943, 941, 940, 915, 910, 901, 898, 886, 881, 872, 868, 867, 865, 857, 855, 855, 847, 840, 837, 833, 822, 818, 804, 798, 792, 790, 788, 780, 774, 774, 774, 767, 766, 763, 760, 759, 739, 736, 713, 703, 691, 560]
+Each line of the CSV is one integer cell capacity in mAh; blank lines and `#` comments are
+ignored.
+
+### 2. Cindy plugin
+
+Marketplace: **Battery Pack Builder** (`battery-packer`) - v2.3.0 is submitted for review.
+
+Local development:
+
+```bash
+cd cindy-plugin
+node build.cjs                    # rebuild main.js from src/
+for t in tests/*.test.js; do node "$t"; done
+node tests/ui.test.js             # Playwright UI/a11y/responsive/visual suite
 ```
+
+Install into Cindy with the Forge tools (`ghost_forge_install` on `cindy-plugin/`), or use
+the packaged `battery-packer-2.3.0.cindy`.
+
+Tools: `build_battery_package` (main), `generate_assembly_plan`, `pack_cells`,
+`validate_pack`, `hello`.
+
+### 3. Samples
+
+```bash
+node samples/run-samples.js              # all samples + export packages to samples/out/
+node samples/run-samples.js --no-export  # checks only
+```
+
+The runner needs the plugin source next door (`../battery-packer-plugin` or `../cindy-plugin`,
+or set `BATTERY_PLUGIN_DIR`).
+
+### 4. 3D CAD pipeline
+
+```bash
+cd cad-pipeline
+# Forma/Sculta: run forma/casing.sculta through the Forma (Sculta) Cindy plugin
+# text-to-cad:
+uv tool install cad
+cd text-to-cad && cad server start && cad run model.py
+cad model export <document-id> holder.step holder.stl
+# Dust 9B (needs a GPU or GGUF server):
+python ../dust/dust_backends.py --detect
+python ../dust/dust_generate.py "a 21700 battery holder, 3 cells" --backend ollama
+```
+
+## Testing
+
+| Suite | Command | Result |
+| --- | --- | --- |
+| Python packer | `python -m unittest -q test_packer` | 8 tests pass |
+| Plugin (JS) | `cd cindy-plugin && for t in tests/*.test.js; do node "$t"; done` | 16 files pass |
+| Plugin UI | `cd cindy-plugin && node tests/ui.test.js` | Chromium/Firefox/WebKit, responsive + a11y + print + visual |
+| Samples | `node samples/run-samples.js` | 3 samples + invariants + distinctness |
+| Dust backends | `cd cad-pipeline/dust && python -m unittest -q test_dust_backends` | 6 tests pass (mock server, no model needed) |
+
+## Project structure
+
+```text
+battery-packer/
+├── packer.py, test_packer.py     # Python capacity packer + tests
+├── cindy-plugin/                # Cindy plugin v2.3.0 (src/, main.js, ghost.json, tests/, ci/)
+│   ├── src/                     # 11 modules: engine, schedule, diagrams, SVG, HTML, PDF, XLSX, GLB, export, plugin
+│   ├── tests/                   # 16 test files (unit, security, geometry, audit regressions, UI)
+│   └── README.md, README-TESTING.md, AUDIT_REMEDIATION.md, STATUS.md
+├── samples/                     # 3 sample packs: input.json + expected.json + runner
+└── cad-pipeline/                # Forma/Sculta, text-to-cad, Dust 9B adapters + settings
+```
+
+## Documentation
+
+- Plugin: `cindy-plugin/README.md`
+- UI testing strategy: `cindy-plugin/README-TESTING.md`
+- Audit remediation and open items: `cindy-plugin/AUDIT_REMEDIATION.md`, `cindy-plugin/STATUS.md`
+- Samples: `samples/README.md`
+- 3D pipeline: `cad-pipeline/README.md`
+
+## Status and limitations
+
+- Uniform S×P topology is enforced; mixed parallel counts are not supported.
+- The cell profile is generic 21700 unless `cell_profile` is supplied; grouping is
+  capacity-based with deterministic IR-balancing swaps.
+- BMS, fuse, connector, conductor and charge values are heuristic placeholders. Protection
+  coordination only checks values you supply (`bms_profile`, `fuse_profile`, `wire_profile`,
+  `connector_profile`) and reports missing data as `unverifiable`.
+- Current sharing and the thermal estimate are first-order ideal-DC models; there is no
+  coupled electrothermal, SOC-dynamic or ageing model and no runtime/usable-energy prediction.
+- 3D output is a visualisation; only the casing body and lid are exported as separately
+  checked watertight solids, without bosses, gasket grooves, screw holes or tolerances.
+- Dust 9B requires a large GPU (or a quantised GGUF) and is not runnable on every machine.
+
+## Upstream and licenses
+
+This project started from [gilmorej/battery-packer](https://github.com/gilmorej/battery-packer)
+by James Gilmore and keeps its history (`upstream` remote).
+
+- Repository code: GPL-2.0 (see `LICENSE`), inherited from upstream.
+- `cad-pipeline/upstream-text-to-cad`: text-to-cad is MIT.
+- Dust 9B (`Sandflow/dust-research-v1-9b`): CC BY-NC 4.0 - research/non-commercial use.
+- Generated artifacts are estimates, not certified engineering documents.

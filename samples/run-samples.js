@@ -5,8 +5,15 @@
  */
 const fs = require('fs');
 const path = require('path');
-const E = require('../battery-packer-plugin/src/10-engine.js');
-const X = require('../battery-packer-plugin/src/70-export.js');
+// The plugin source lives next to this folder under different names depending on where
+// the project is checked out (workspace: battery-packer-plugin, git repo: cindy-plugin).
+const PLUGIN_DIR = process.env.BATTERY_PLUGIN_DIR || [
+  path.join(__dirname, '..', 'battery-packer-plugin'),
+  path.join(__dirname, '..', 'cindy-plugin'),
+].find(d => fs.existsSync(path.join(d, 'src', '10-engine.js')));
+if (!PLUGIN_DIR) throw new Error('Plugin source not found: set BATTERY_PLUGIN_DIR to the folder with src/10-engine.js');
+const E = require(path.join(PLUGIN_DIR, 'src', '10-engine.js'));
+const X = require(path.join(PLUGIN_DIR, 'src', '70-export.js'));
 
 const ROOT = __dirname;
 const OUT = path.join(ROOT, 'out');
@@ -89,7 +96,7 @@ for (const dir of samples) {
 
   if (doExport) {
     const planOut = plan;
-    planOut.engineering_notes = planOut.engineering_notes || require('../battery-packer-plugin/src/80-plugin.js').deterministicNotes(planOut);
+    planOut.engineering_notes = planOut.engineering_notes || require(path.join(PLUGIN_DIR, 'src', '80-plugin.js')).deterministicNotes(planOut);
     planOut.engineering_notes_source = planOut.engineering_notes_source || 'deterministic-fallback';
     const pkg = X.buildPackageFiles(planOut);
     const target = path.join(OUT, dir);
