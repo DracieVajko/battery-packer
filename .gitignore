@@ -3,3 +3,4 @@ samples/out/
 cad-pipeline/out/
 __pycache__/
 *.pyc
+*.bak
