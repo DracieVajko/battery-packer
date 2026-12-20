@@ -3,6 +3,12 @@
 Date: 2026-12-20 · Scope: the task workspace (plugin, samples, Python packer, cad-pipeline)
 · Mode: autonomous local static analysis + tests, no active exploitation.
 
+## Marketplace status
+
+The Battery Pack Builder v2.3.0 submission was **approved** (2026-12-18 22:20 UTC) and is
+**available in the Cindy marketplace** (release c29e74f8733f52ebee663d647,
+submission cmxtjw3e803tl1e01yapx4kcd). The installed local copy is the same 2.3.0.
+
 ## A. Executive summary
 
 The project is in good shape: every test suite passes (16 JS test files including the
@@ -30,7 +36,7 @@ test fixtures, and Trivy could not run because its vulnerability DB download tim
 | Gitleaks | 8.30.1 | whole workspace (82 MB) | 20 hits, **all vendored upstream** |
 | Semgrep | 1.189.0 | our source dirs (493 rules, 145 files) | 15 findings, triaged below |
 | OSV-Scanner | 2.7.1 | whole workspace | 2 manifests, **both upstream** (5 Rust + 11 npm) |
-| Trivy | 0.77.0 | workspace | **not run** — vulnerability DB download timed out twice |
+| Trivy | 0.77.0 | workspace | secret scanner: **clean**; vulnerability/misconfig scan **not run** (DB download timed out) |
 | Desloppify | 1.0.1 | workspace | overall 90.3 / strict 76.6 (target 85) |
 
 Not covered: NVDA screen-reader pass, physical device testing, XBOW/PentestGPT dynamic
@@ -74,9 +80,10 @@ Fix: `_checked_url()` accepts only `http://` / `https://`; regression test
 None are in our code and no real credential was exposed (values redacted in the report).
 No action for us; upstream's responsibility.
 
-### N-05 (Informational) Trivy could not run
+### N-05 (Informational) Trivy vulnerability scan could not run
 Two attempts failed with `DB error: failed to download vulnerability DB ... context deadline
-exceeded` from `mirror.gcr.io/aquasec/trivy-db:2`. Reported as not run, not as clean.
+exceeded` from `mirror.gcr.io/aquasec/trivy-db:2`. The secret scanner alone does not need
+the DB and ran clean. Reported as partially run, never as clean.
 
 ### N-06 (Informational) OSV findings are upstream-only
 The only scanned manifests are `PyBaMM/packages/pybamm-rust/Cargo.lock` (5 Rust advisories)
