@@ -100,6 +100,13 @@ class DustBackendTest(unittest.TestCase):
             dust_backends.chat(build_prompt("x"), s)
         self.assertIn("Cannot reach", str(ctx.exception))
 
+    def test_endpoint_scheme_is_validated(self):
+        s = dust_backends.default_settings()
+        s.update({"backend": "openai-compatible", "endpoint": "file:///etc/passwd"})
+        with self.assertRaises(SystemExit) as ctx:
+            dust_backends.chat(build_prompt("x"), s)
+        self.assertIn("http://", str(ctx.exception))
+
     def test_unknown_backend_rejected(self):
         s = dust_backends.default_settings()
         s["backend"] = "nope"

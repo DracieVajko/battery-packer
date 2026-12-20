@@ -186,11 +186,18 @@ def resolve(settings):
     return entry
 
 
+def _checked_url(url):
+    """Only plain http(s) endpoints are allowed (the URL comes from the user's settings)."""
+    if not url or not str(url).startswith(("http://", "https://")):
+        raise SystemExit("Endpoint must be an http:// or https:// URL, got: " + str(url))
+    return url
+
+
 def _reachable(url, timeout=0.6):
     if not url:
         return False
     try:
-        req = urllib.request.Request(url, headers={"Accept": "application/json"})
+        req = urllib.request.Request(_checked_url(url), headers={"Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=timeout):
             return True
     except Exception:
@@ -227,7 +234,7 @@ def _chat_http(messages, settings, entry):
     token = os.environ.get(settings.get("api_key_env") or "DUST_API_KEY")
     if token:
         headers["Authorization"] = "Bearer " + token
-    req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers=headers)
+    req = urllib.request.Request(_checked_url(url), data=json.dumps(body).encode("utf-8"), headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=settings.get("timeout_s", 600)) as resp:
             data = json.loads(resp.read().decode("utf-8"))

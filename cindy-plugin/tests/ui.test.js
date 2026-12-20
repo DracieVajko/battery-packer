@@ -35,6 +35,9 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'battery-packer-ui-'));
 
 function buildFixture() {
   const plan = E.buildPlan({ target_voltage: 48, cell_count: 50, cell_capacity_mah: 5000, project_name: 'UI Test Pack' });
+  // Pin the date so the visual baselines stay valid: the report prints the generation date.
+  plan.project.date = '2026-01-01';
+  plan.project.generated_at = '2026-01-01T00:00:00.000Z';
   const pkg = E.buildPackageFiles(plan);
   for (const f of pkg.files) {
     if (['index.html', 'cell-labels.html', 'wiring-diagram.svg', 'mechanical-layout.svg'].includes(f.name)) {
