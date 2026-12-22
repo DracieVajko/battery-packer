@@ -12,5 +12,5 @@ assert.ok(!main.includes('@bundle-strip'));
 assert.ok(!/^const \{[^}]*\} = require\(/m.test(main));
 const E = require('../main.js');
 assert.equal(typeof E.buildPlan, 'function');
-assert.equal(E.ENGINE_VERSION, '2.3.0');
+assert.equal(E.ENGINE_VERSION, '2.3.1');
 console.log('build tests passed');

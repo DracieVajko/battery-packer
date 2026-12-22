@@ -155,3 +155,18 @@ assert.ok(pdf.includes('NOT CONSTRUCTION-APPROVED'));
 assert.ok(!pdf.includes('??'));
 
 console.log('audit-fixes tests passed');
+
+// Custom cell geometry: any cylindrical cell via cell_profile
+const custom = E.buildPlan({
+  cell_model: 'custom',
+  cell_profile: { label: '18650-class cell', diameter_mm: 18.4, length_mm: 65, pitch_mm: 19.4, holder_height_mm: 68, nominal_v: 3.6, max_v: 4.2, min_v: 2.5, max_continuous_a: 6 },
+  series_count: 5,
+  cell_count: 10
+});
+assert.equal(custom.cellSpec.diameter_mm, 18.4);
+assert.equal(custom.cellSpec.is_generic_profile, false);
+assert.equal(custom.configuration.series, 5);
+assert.equal(custom.configuration.parallel, 2);
+assert.equal(custom.configuration.max_continuous_a, 12);
+assert.ok(custom.mechanical.pack_dimensions_mm.width < 60);
+assert.throws(() => E.buildPlan({ cell_model: '18650', series_count: 2, cell_count: 4, cell_capacity_mah: 3000 }), /Unsupported cell model/);

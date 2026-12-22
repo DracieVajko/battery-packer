@@ -6,7 +6,7 @@
   "description": "Preliminary battery pack estimator (estimate — NOT construction-approved): uniform 21700 SxP layout, capacity grouping, netlist, heuristic BMS/fuse placeholders, PDF/XLSX/SVG/GLB/STL visualisation, labels and package export with warnings.",
   "whenToUse": "preliminary concept/estimate of a 21700 battery pack (e.g. 48V from 50 cells): uniform SxP config, capacity grouping, wiring/netlist, generic BMS topology, labels, casing estimate, 3D visualisation, PDF/XLSX. Not construction-approved; exact datasheets and qualified review required.",
   "icon": "assets/icon.png",
-  "version": "2.3.0",
+  "version": "2.3.1",
   "entry": "main.js",
   "command": "battery-packer",
   "tools": [
@@ -26,7 +26,7 @@
           },
           "cell_model": {
             "type": "string",
-            "description": "Cell size/model; currently only 21700 profile is supported (generic size/profile defaults, NOT a manufacturer datasheet)"
+            "description": "Cell size/model: 21700 (generic profile) by default, or \"custom\" together with cell_profile for any other cell (e.g. 18650, 26650, 4680)"
           },
           "cells": {
             "type": "array",
@@ -325,7 +325,7 @@
           },
           "cell_model": {
             "type": "string",
-            "description": "Cell size/model (21700 generic profile unless cell_profile provided)"
+            "description": "Cell size/model: 21700 (generic profile) by default, or \"custom\" together with cell_profile for any other cell (e.g. 18650, 26650, 4680)"
           },
           "cells": {
             "type": "array",
@@ -673,5 +673,6 @@
         "properties": {}
       }
     }
-  ]
+  ],
+  "releaseNotes": "v2.3.1 - Cell size is no longer limited to the built-in 21700 profile: pass cell_model \"custom\" together with cell_profile (diameter, length, pitch, holder height, voltages, continuous current, weight) to design around 18650, 26650, 4680 or any other cylindrical cell. Test-only changes: the Playwright visual fixture now pins its date, and the CI workflow pins GitHub Actions to immutable commit SHAs. Documentation updated (audit remediation, status, samples, 3D CAD pipeline)."
 }

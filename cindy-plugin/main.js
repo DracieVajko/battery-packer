@@ -373,8 +373,8 @@ function computeBom(plan) {
  * 10-engine.js — battery pack design engine (pure, deterministic)
  * ========================================================================== */
 
-var ENGINE_VERSION = '2.3.0';
-var PLUGIN_VERSION = '2.3.0';
+var ENGINE_VERSION = '2.3.1';
+var PLUGIN_VERSION = '2.3.1';
 
 var CELL_SPECS = {
   '21700': {
@@ -702,7 +702,18 @@ function balanceGroupsByIr(groups, maxCellDiff, maxPackDiff, maxSwaps) {
  * @returns {BatteryPackPlan}
  */
 function buildPlan(args) {
-  var spec = JSON.parse(JSON.stringify(getCellSpec(args.cell_model)));
+  var spec;
+  try {
+    spec = JSON.parse(JSON.stringify(getCellSpec(args.cell_model)));
+  } catch (err) {
+    // Any cell size is allowed when a full cell_profile is supplied: cell_model "custom".
+    if (args.cell_profile && typeof args.cell_profile === 'object') {
+      spec = JSON.parse(JSON.stringify(CELL_SPECS['21700']));
+      spec.label = 'Custom cell (profile supplied)';
+    } else {
+      throw err;
+    }
+  }
   var cellProfileSource = 'generic 21700 size profile (NOT a manufacturer datasheet)';
   var cellProfileIsGeneric = true;
   if (args.cell_profile && typeof args.cell_profile === 'object') {
