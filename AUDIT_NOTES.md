@@ -12,7 +12,7 @@ Run settings: WORKSPACE = task workspace · PUSH = no · ACTIVE_PENTEST = no · 
 - UI: Playwright 3 browsers + axe-core 0 violations (run after the last HTML-affecting change).
 
 ## Blocked / not run
-- Trivy vulnerability + misconfig scan: vulnerability DB download times out (`mirror.gcr.io/aquasec/trivy-db:2`).
+- Trivy vulnerability + misconfig scan: dokončený s `TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db` (predvolený mirror timeoutuje). 5 CVE, všetky v upstream text-to-cad lockfile; 0 misconfig.
 - Nuclei / ZAP / XBOW / PentestGPT / Strix / Shannon: no authorized target (TARGET_URL = none), ACTIVE_PENTEST = no, none installed.
 - NVDA screen-reader pass, real devices, BrowserStack: human/hardware/account.
 - Desloppify triage loop: needs the interactive triage runner (codex/claude/rovodev); not available here.

@@ -36,7 +36,7 @@ test fixtures, and Trivy could not run because its vulnerability DB download tim
 | Gitleaks | 8.30.1 | whole workspace (82 MB) | 20 hits, **all vendored upstream** |
 | Semgrep | 1.189.0 | our source dirs (493 rules, 145 files) | 15 findings, triaged below |
 | OSV-Scanner | 2.7.1 | whole workspace | 2 manifests, **both upstream** (5 Rust + 11 npm) |
-| Trivy | 0.77.0 | workspace | secret scanner: **clean**; vulnerability/misconfig scan **not run** (DB download timed out) |
+| Trivy | 0.77.0 | workspace | secret scan clean; vulnerability scan (ghcr DB mirror): 5 CVEs, **all upstream** text-to-cad lockfile; 0 misconfigurations |
 | Desloppify | 1.0.1 | workspace | overall 90.3 / strict 76.6 (target 85) |
 
 Not covered: NVDA screen-reader pass, physical device testing, XBOW/PentestGPT dynamic
@@ -80,10 +80,11 @@ Fix: `_checked_url()` accepts only `http://` / `https://`; regression test
 None are in our code and no real credential was exposed (values redacted in the report).
 No action for us; upstream's responsibility.
 
-### N-05 (Informational) Trivy vulnerability scan could not run
-Two attempts failed with `DB error: failed to download vulnerability DB ... context deadline
-exceeded` from `mirror.gcr.io/aquasec/trivy-db:2`. The secret scanner alone does not need
-the DB and ran clean. Reported as partially run, never as clean.
+### N-05 (Informational) Trivy ran with an alternate DB mirror
+The default mirror (`mirror.gcr.io/aquasec/trivy-db:2`) timed out; with
+`TRIVY_DB_REPOSITORY=ghcr.io/aquasecurity/trivy-db` the scan completed: 5 CVEs (cross-spawn,
+minimatch, semver), all in `cad-pipeline/upstream-text-to-cad/package-lock.json`, and 0
+misconfigurations. Nothing in our own code.
 
 ### N-06 (Informational) OSV findings are upstream-only
 The only scanned manifests are `PyBaMM/packages/pybamm-rust/Cargo.lock` (5 Rust advisories)

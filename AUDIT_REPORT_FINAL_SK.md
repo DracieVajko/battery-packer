@@ -41,18 +41,18 @@ cd cad-pipeline/dust && python -m unittest -q test_dust_backends           -> Ra
 | N-02 | Low | Opravené | Mutabilné tagy GitHub Actions v CI šablóne | všetky `uses:` sú pripnuté na commit SHA |
 | N-03 | Low | Opravené | URL Dust endpointu bez validácie schémy | `_checked_url()` povoľuje len http/https + regresný test |
 | N-04 | Info | Prijaté | Gitleaks: 20 nálezov | všetky vo vendored PyBaMM / text-to-cad; 0 v našom kóde |
-| N-05 | Info | Blokované | Trivy vulnerability scan | DB download timeout (`mirror.gcr.io/aquasec/trivy-db:2`) |
+| N-05 | Info | Overené | Trivy: 5 CVE | všetky v `cad-pipeline/upstream-text-to-cad/package-lock.json` (vendored upstream: cross-spawn, minimatch, semver); 0 v našom kóde |
 | N-06 | Info | Prijaté | OSV: 5 Rust + 11 npm | oba manifesty sú upstream (PyBaMM, text-to-cad) |
 | N-07 | Low | Otvorené | `battery-packer/packer.py.bak` | záloha, ktorú nahrádza Git história; nezmazaná (užívateľské dáta) |
 | N-08 | Info | Prijaté | Semgrep zvyšok | test fixture XSS, lokálny sample runner, dynamická URL |
 | N-09 | Info | Otvorené | Desloppify strict 76,6 | triage fronta, nie chyby kódu |
 | N-10 | Info | Nemožné tu | Manuálny NVDA pass | chýba screen reader/človek |
 
-Semgrep: 15 nálezov (2 opravené, zvyšok fixture/dev skripty). Gitleaks: 20 (0 v našom kóde). Trivy: secret scan čistý, vuln scan nešiel.
+Semgrep: 15 nálezov (2 opravené, zvyšok fixture/dev skripty). Gitleaks: 20 (0 v našom kóde). Trivy: secret scan čistý; po prepnutí DB na ghcr.io prebehol aj vulnerability sken - 5 CVE, všetky v upstream text-to-cad lockfile, 0 v našom kóde.
 
 ## 5. Čo sa nespustilo alebo nepokrylo
 
-- Trivy vulnerability/misconfig scan (nedostupná DB).
+- Trivy misconfig skeny: 0 nálezov; vulnerability sken prešel po prepnutí DB repozitára na ghcr.io.
 - Dynamické testovanie (Nuclei/ZAP/XBOW/PentestGPT/Strix/Shannon): žiadny autorizovaný cieľ, ACTIVE_PENTEST = no, nástroje nie sú nainštalované.
 - Docker nie je na stroji, takže kontajnerové skeny sú nemožné.
 - NVDA a reálne zariadenia (človek/hardvér).
