@@ -139,3 +139,21 @@ by James Gilmore and keeps its history (`upstream` remote).
 - `cad-pipeline/upstream-text-to-cad`: text-to-cad is MIT.
 - Dust 9B (`Sandflow/dust-research-v1-9b`): CC BY-NC 4.0 - research/non-commercial use.
 - Generated artifacts are estimates, not certified engineering documents.
+
+## Showcase
+
+![Battery pack overview](docs/media/index-top.png)
+
+A short walk through a generated package (recorded from the real `index.html`):
+
+![Showcase walkthrough](docs/media/showcase.gif)
+
+| Generated UI / output | Preview |
+| --- | --- |
+| Cell label sheet | ![Cell labels](docs/media/cell-labels.png) |
+| Wiring diagram (SVG) | ![Wiring diagram](docs/media/wiring-diagram.png) |
+| Mechanical layout (SVG) | ![Mechanical layout](docs/media/mechanical-layout.png) |
+| 3D casing (Sculta render) | ![3D casing](docs/media/cad-casing.png) |
+
+The media is generated from the real outputs: HTML pages rendered with Playwright,
+SVG diagrams exported by the plugin, and the casing rendered by Forma/Sculta.
