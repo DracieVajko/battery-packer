@@ -9,6 +9,13 @@ pipeline (Forma/Sculta, text-to-cad, Dust 9B).
 > Exact cell/BMS datasheets, component selection, thermal/protection validation and
 > qualified engineering review are required before building anything.
 
+> **Highly experimental.** This plugin is a work in progress and is far from perfect: the
+> numbers are estimates and the generated documents still have rough edges. If you have an
+> idea, a bug report or a better approach (topology, wiring drawing, PDF layout, cell data,
+> 3D output...), please open an issue or a pull request - help is very welcome.
+> Download the Dust 9B model used by the CAD pipeline here:
+> <https://huggingface.co/Sandflow/dust-research-v1-9b>.
+
 ## What is in the repository
 
 | Path | What it is |

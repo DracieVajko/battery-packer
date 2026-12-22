@@ -4,8 +4,8 @@
 const { padNum, round1, round2, round3, clampInt, nowIsoDate, nowIsoStamp } = require('./00-utils.js'); /* @bundle-strip */
 const { computeMechanical, buildCellConnectionRows, computeBom, selectWireAwg } = require('./05-schedule.js'); /* @bundle-strip */
 
-var ENGINE_VERSION = '2.3.1';
-var PLUGIN_VERSION = '2.3.1';
+var ENGINE_VERSION = '2.3.2';
+var PLUGIN_VERSION = '2.3.2';
 
 var CELL_SPECS = {
   '21700': {

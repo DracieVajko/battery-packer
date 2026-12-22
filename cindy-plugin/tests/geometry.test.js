@@ -55,6 +55,20 @@ function checkPack(args) {
     }
   }
 
+  // --- wiring diagram uses the same serpentine grid as the mechanical top view ---
+  const wiring = D.buildWiringModel(plan);
+  assert.equal(wiring.layout.length, plan.groups.length);
+  for (let i = 0; i < wiring.layout.length; i++) {
+    const mp = plan.mechanical.group_positions[i];
+    assert.equal(wiring.layout[i].row, mp.layout_row - 1, 'wiring row of S' + (i + 1));
+    assert.equal(wiring.layout[i].col, mp.layout_col - 1, 'wiring col of S' + (i + 1));
+  }
+  // --- tall packs are paginated, not squeezed ---
+  const page = D.buildWiringModel(plan, { rowStart: 0, rowEnd: 2, rowsPerPage: 2 });
+  assert.equal(page.pageCount, Math.ceil(plan.mechanical.grid_rows / 2));
+  assert.equal(page.pageIndex, 1);
+  assert.ok(page.height < wiring.height);
+
   // --- side section draws P cell rectangles of true length (not S circles) ---
   const mechModel = D.buildMechanicalModel(plan);
   const sectionCells = mechModel.shapes.filter(sh => sh.type === 'rect' && sh.stroke === D.PALETTE.amber && sh.fill === '#1e293b');

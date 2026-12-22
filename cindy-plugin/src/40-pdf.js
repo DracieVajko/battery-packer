@@ -3,6 +3,7 @@
  *   Pure JS, no dependencies, ASCII output (base-14 fonts)
  * ========================================================================== */
 const { padNum, hexToRgb01, toPdfAscii } = require('./00-utils.js'); /* @bundle-strip */
+const { buildWiringModel } = require('./20-diagrams.js'); /* @bundle-strip */
 
 var PDF_HELV_W = (function () {
   // Helvetica AFM widths for ASCII 32..126 (per 1000 units)
@@ -504,19 +505,28 @@ function generatePdfReport(plan, wiringModel, mechModel) {
       plan.discardedCells.map(function (c) { return [c.id, c.capacity_mah, c.internal_resistance_mohm, c.status]; }));
   }
 
-  // ============================ WIRING DIAGRAM (landscape) ============================
+  // ============================ WIRING DIAGRAM (landscape, paginated) ============================
   (function () {
-    var lp = doc.addPage('landscape');
-    contentPages.push(lp);
-    drawHeaderFooter(lp, false);
-    doc.text(lp, 36, 54, 'Wiring diagram — ' + plan.configuration.series + 'S' + plan.configuration.parallel + 'P', { font: 'F2', size: 14, color: ink });
-    doc.text(lp, 36, 68, 'Exact busbar, series link, net and BMS balance tap layout. Odd groups have positive terminal UP; even groups positive terminal DOWN.', { font: 'F1', size: 8, color: muted });
-    var availW = lp.w - 56;
-    var availH = lp.h - 104;
-    var sc = Math.min(availW / wiringModel.width, availH / wiringModel.height);
-    var ox = (lp.w - wiringModel.width * sc) / 2;
-    var oy = 80 + (availH - wiringModel.height * sc) / 2;
-    pdfRenderModel(doc, lp, wiringModel, ox, oy, sc);
+    var availW = 842 - 56;
+    var availH = 595 - 104;
+    var rowStride = 84 + 130;
+    var minScale = 0.5;
+    var maxRowsFit = Math.max(1, Math.floor((availH / minScale - 164 - 118) / rowStride));
+    var totalRows = plan.mechanical.grid_rows;
+    var rowsPerPage = Math.min(totalRows, maxRowsFit);
+    for (var r0 = 0; r0 < totalRows; r0 += rowsPerPage) {
+      var r1 = Math.min(totalRows, r0 + rowsPerPage);
+      var wm = buildWiringModel(plan, { rowStart: r0, rowEnd: r1, rowsPerPage: rowsPerPage });
+      var lp = doc.addPage('landscape');
+      contentPages.push(lp);
+      drawHeaderFooter(lp, false);
+      doc.text(lp, 36, 54, 'Wiring diagram — ' + plan.configuration.series + 'S' + plan.configuration.parallel + 'P' + (wm.pageCount > 1 ? '  (page ' + wm.pageIndex + '/' + wm.pageCount + ', rows ' + (r0 + 1) + '-' + r1 + ')' : ''), { font: 'F2', size: 14, color: ink });
+      doc.text(lp, 36, 68, 'Group order and grid match the top view. Odd groups positive UP, even groups positive DOWN; series links alternate top/bottom planes; a connection that continues on another page is marked N# -> page.', { font: 'F1', size: 8, color: muted });
+      var sc = Math.min(availW / wm.width, availH / wm.height);
+      var ox = (lp.w - wm.width * sc) / 2;
+      var oy = 80 + (availH - wm.height * sc) / 2;
+      pdfRenderModel(doc, lp, wm, ox, oy, sc);
+    }
   })();
 
   // ============================ INTERCONNECTS / BMS ============================
