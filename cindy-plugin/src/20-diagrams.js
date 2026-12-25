@@ -65,6 +65,9 @@ function mkPoly(points, opts) {
 /* --------------------------------------------------------------------------
  * Wiring / electrical schematic diagram
  * ------------------------------------------------------------------------ */
+// Fixed vertical sizes of a wiring page; the PDF export uses them to decide how many rows fit.
+var WIRING_PAGE = { top: 176, bottom: 130, rowStride: 214 };
+
 function buildWiringModel(plan, opts) {
   opts = opts || {};
   var S = plan.configuration.series;
@@ -73,11 +76,11 @@ function buildWiringModel(plan, opts) {
   var shapes = [];
 
   var cellW = 46, cellH = 84, cellGap = 8;
-  var groupGap = 54;
   var padX = 80;
-  var padTop = 164; // leaves room for title, status and legend above the first group header
+  var padTop = WIRING_PAGE.top; // leaves room for title, status and legend above the first group header
   var groupW = P * cellW + (P - 1) * cellGap;
-  var rowStride = cellH + 130;
+  var groupGap = Math.max(54, 130 - groupW); // the group subtitle must fit even above a single cell
+  var rowStride = WIRING_PAGE.rowStride;
   var mech = plan.mechanical;
   var gridCols = mech.grid_cols;
   var gridRows = mech.grid_rows;
@@ -88,15 +91,21 @@ function buildWiringModel(plan, opts) {
   var visRows = Math.max(1, rowEnd - rowStart);
   var pageIndex = Math.floor(rowStart / rowsPerPage) + 1;
   var pageCount = Math.ceil(gridRows / rowsPerPage);
-  var diagW = padX * 2 + gridCols * groupW + (gridCols - 1) * groupGap + 70;
+  var leftWraps = gridRows > 2; // every second wrap runs on the left edge, next to the PACK- lead
+  var gridX = padX + (leftWraps ? 40 : 0);
+  var diagW = Math.max(660, gridX + padX + gridCols * groupW + (gridCols - 1) * groupGap + 70);
   var bottomBlockTop = padTop + visRows * rowStride;
-  var diagH = bottomBlockTop + 118;
+  var diagH = bottomBlockTop + WIRING_PAGE.bottom;
 
   shapes.push(mkRect(0, 0, diagW, diagH, { fill: PALETTE.bg }));
-  shapes.push(mkText(36, 44, plan.project.name + ' — ' + S + 'S' + P + 'P Wiring Diagram', { size: 26, weight: 'bold' }));
-  shapes.push(mkText(36, 68, plan.configuration.nominal_v + ' V nominal / ' + plan.configuration.full_charge_v + ' V full / ' + plan.configuration.capacity_ah + ' Ah / ' + plan.configuration.energy_wh + ' Wh  •  uniform ' + S + 'S' + P + 'P  •  Rev ' + plan.project.revision + '  •  ' + plan.project.date, { size: 13, fill: PALETTE.muted }));
-  shapes.push(mkText(36, 90, 'PRELIMINARY ESTIMATE — NOT CONSTRUCTION-APPROVED (see warnings)', { size: 11, fill: PALETTE.amber, weight: 'bold' }));
-  shapes.push(mkText(36, 108, 'Legend: amber bars = nickel busbars  •  purple tags = BMS balance connector pins B0..B' + S + '  •  odd groups +UP, even groups +DOWN  •  series links alternate top/bottom planes', { size: 11, fill: PALETTE.muted }));
+  shapes.push(mkText(36, 38, plan.project.name + ' — ' + S + 'S' + P + 'P Wiring Diagram', { size: 24, weight: 'bold' }));
+  shapes.push(mkText(36, 58, plan.configuration.nominal_v + ' V nominal / ' + plan.configuration.full_charge_v + ' V full / ' + plan.configuration.capacity_ah + ' Ah / ' + plan.configuration.energy_wh + ' Wh  •  uniform ' + S + 'S' + P + 'P  •  Rev ' + plan.project.revision + '  •  ' + plan.project.date, { size: 12, fill: PALETTE.muted }));
+  shapes.push(mkText(36, 75, 'PRELIMINARY ESTIMATE — NOT CONSTRUCTION-APPROVED (see warnings)', { size: 11, fill: PALETTE.amber, weight: 'bold' }));
+  shapes.push(mkText(36, 90, 'Amber = nickel busbars and series links  •  purple tags = BMS balance pins B0..B' + S, { size: 10, fill: PALETTE.muted }));
+  shapes.push(mkText(36, 103, 'Odd groups +UP, even groups +DOWN  •  series links alternate top/bottom planes', { size: 10, fill: PALETTE.muted }));
+  if (pageCount > 1) {
+    shapes.push(mkText(36, 118, 'Page ' + pageIndex + ' / ' + pageCount + '  (rows ' + (rowStart + 1) + '-' + rowEnd + ' of ' + gridRows + ')', { size: 11, weight: 'bold', fill: PALETTE.cyan }));
+  }
 
   // Layout comes from the mechanical grid (same serpentine positions as the top view),
   // so the schematic matches the physical placement instead of an independent order.
@@ -105,7 +114,7 @@ function buildWiringModel(plan, opts) {
     var pos = mech.group_positions[gi];
     var row = pos.layout_row - 1;
     var col = pos.layout_col - 1;
-    var gx = padX + col * (groupW + groupGap);
+    var gx = gridX + col * (groupW + groupGap);
     var y0 = padTop + (row - rowStart) * rowStride;
     layout.push({
       index: gi + 1,
@@ -133,16 +142,7 @@ function buildWiringModel(plan, opts) {
     var plane = (k % 2 === 1) ? 'top' : 'bottom';
     var yA = busY(A, plane), yB = busY(B, plane);
     var link = { netIndex: k, plane: plane, tapX: 0, tapY: 0, tapPlacement: 'above' };
-    if (!A.visible || !B.visible) {
-      // The connection continues on another page: mark it at the page edge.
-      var vis = A.visible ? A : B;
-      var other = A.visible ? B : A;
-      var yEdge = busY(vis, plane);
-      var markerX = vis.x + groupW + 8;
-      shapes.push(mkText(markerX, yEdge + (plane === 'top' ? -6 : 14), 'N' + k + ' → str. ' + pageOfRow(other.row), { size: 9, fill: PALETTE.muted, anchor: 'start' }));
-      shapes.push(mkLine(markerX - 6, yEdge, markerX + 2, yEdge, { stroke: PALETTE.amberHi, sw: 3, dash: '3,2' }));
-      continue;
-    }
+    if (!A.visible && !B.visible) continue;
     if (A.row === B.row) {
       // horizontal neighbours
       var left = A.col < B.col ? A : B;
@@ -150,28 +150,39 @@ function buildWiringModel(plan, opts) {
       var x1 = left.x + groupW + 4;
       var x2 = right.x - 4;
       shapes.push(mkRect(x1, yA - 4, x2 - x1, 8, { fill: PALETTE.amberHi, stroke: '#7c4a03', sw: 1 }));
-      link.labelX = (x1 + x2) / 2;
-      link.labelY = plane === 'top' ? yA - 18 : yA + 30;
       link.tapX = (x1 + x2) / 2;
-      link.tapY = plane === 'top' ? yA - 34 : yA + 34;
+      link.tapY = plane === 'top' ? yA - 36 : yA + 36;
+      link.labelX = link.tapX + 4;
+      link.labelY = plane === 'top' ? yA - 9 : yA + 17;
       link.tapPlacement = plane === 'top' ? 'above' : 'below';
-    } else {
-      // vertical neighbours (serpentine wrap): start and end exactly on the two busbars
-      var routeX = Math.max(A.x, B.x) + groupW + 22;
-      var pts = [[A.x + groupW + 5, yA], [routeX, yA], [routeX, yB], [B.x + groupW + 5, yB]];
-      shapes.push(mkPoly(pts, { stroke: PALETTE.amberHi, sw: 6 }));
-      link.labelX = routeX + 8;
-      link.labelY = (yA + yB) / 2 + 4;
-      link.tapX = routeX + 30;
+      shapes.push(mkLine(link.tapX, link.tapY + (plane === 'top' ? 14 : -14), link.tapX, yA + (plane === 'top' ? -4 : 4), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
+      links.push(link);
+      continue;
+    }
+    // Serpentine wrap: run it on the outer edge of the grid, where no other net passes.
+    // Consecutive wraps alternate sides, so in a single column they never overlap either.
+    var onLeft = A.row % 2 === 1;
+    var edge = function (lay) { return onLeft ? lay.x - 5 : lay.x + groupW + 5; };
+    var routeX = onLeft ? A.x - 34 : A.x + groupW + 27;
+    link.tapPlacement = onLeft ? 'left' : 'right';
+    link.tapX = routeX;
+    link.labelX = routeX + (onLeft ? -18 : 18);
+    if (A.visible && B.visible) {
+      shapes.push(mkPoly([[edge(A), yA], [routeX, yA], [routeX, yB], [edge(B), yB]], { stroke: PALETTE.amberHi, sw: 6 }));
       link.tapY = (yA + yB) / 2;
-      link.tapPlacement = 'right';
-    }
-    links.push(link);
-    if (link.tapPlacement === 'right') {
-      shapes.push(mkLine(link.tapX - 14, link.tapY, link.tapX - 4, link.tapY, { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
     } else {
-      shapes.push(mkLine(link.tapX, link.tapY + (plane === 'top' ? 12 : -12), link.tapX, link.tapY + (plane === 'top' ? -3 : 3), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
+      // Page break: draw the half leaving (A) or entering (B) this page. The balance tag stays
+      // with A, so every pin is tagged once across all pages.
+      var vis = A.visible ? A : B;
+      var stubFrom = busY(vis, plane);
+      var stubTo = A.visible ? vis.y0 + cellH + 62 : vis.y0 - 40;
+      shapes.push(mkPoly([[edge(vis), stubFrom], [routeX, stubFrom], [routeX, stubTo]], { stroke: PALETTE.amberHi, sw: 6 }));
+      shapes.push(mkText(routeX, A.visible ? stubTo + 14 : stubTo - 6, 'N' + k + ' → page ' + pageOfRow(A.visible ? B.row : A.row), { size: 10, weight: 'bold', fill: PALETTE.cyan, anchor: 'middle' }));
+      if (!A.visible) continue;
+      link.tapY = vis.y0 + cellH + 36;
     }
+    link.labelY = link.tapY + 4;
+    links.push(link);
   }
 
   // ---- groups & cells ----
@@ -182,7 +193,7 @@ function buildWiringModel(plan, opts) {
     var x0 = lay.x, y0 = lay.y0;
     // header
     shapes.push(mkText(x0 + groupW / 2, y0 - 40, 'S' + (gi + 1), { size: 20, weight: 'bold', fill: PALETTE.amber, anchor: 'middle' }));
-    shapes.push(mkText(x0 + groupW / 2, y0 - 22, g.cells.length + 'P / ' + g.capacity_mah + ' mAh / +' + (lay.posPlane === 'top' ? 'UP' : 'DOWN'), { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
+    shapes.push(mkText(x0 + groupW / 2, y0 - 26, g.cells.length + 'P / ' + g.capacity_mah + ' mAh' + (P > 1 ? ' / +' + (lay.posPlane === 'top' ? 'UP' : 'DOWN') : ''), { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
     // cells
     for (var pi = 0; pi < g.cells.length; pi++) {
       var cell = g.cells[pi];
@@ -203,51 +214,39 @@ function buildWiringModel(plan, opts) {
     // busbars (drawn on top of cell edges)
     shapes.push(mkRect(x0 - 5, y0 - 8, groupW + 10, 8, { rx: 2, fill: PALETTE.amberHi, stroke: '#7c4a03', sw: 1 }));
     shapes.push(mkRect(x0 - 5, y0 + cellH, groupW + 10, 8, { rx: 2, fill: PALETTE.amberHi, stroke: '#7c4a03', sw: 1 }));
-    // polarity labels beside busbars
+    // polarity and net of each busbar, clear of the links that leave its ends
     var topSign = lay.posPlane === 'top' ? '+' : '−';
     var botSign = lay.posPlane === 'top' ? '−' : '+';
-    shapes.push(mkText(x0 - 14, y0 - 1, topSign, { size: 18, weight: 'bold', fill: topSign === '+' ? PALETTE.green : PALETTE.red, anchor: 'middle' }));
-    shapes.push(mkText(x0 - 14, y0 + cellH + 17, botSign, { size: 18, weight: 'bold', fill: botSign === '+' ? PALETTE.green : PALETTE.red, anchor: 'middle' }));
-    // net label on each busbar (right end)
+    var signColor = function (sign) { return sign === '+' ? PALETTE.green : PALETTE.red; };
     var topNet = lay.posPlane === 'top' ? 'N' + (gi + 1) : 'N' + gi;
     var botNet = lay.posPlane === 'top' ? 'N' + gi : 'N' + (gi + 1);
-    shapes.push(mkText(x0 + groupW + 14, y0 - 1, topNet, { size: 10, fill: PALETTE.muted, anchor: 'start' }));
-    shapes.push(mkText(x0 + groupW + 14, y0 + cellH + 19, botNet, { size: 10, fill: PALETTE.muted, anchor: 'start' }));
+    shapes.push(mkText(x0 - 2, y0 - 11, topSign + ' ' + topNet, { size: 11, weight: 'bold', fill: signColor(topSign), anchor: 'start' }));
+    shapes.push(mkText(x0 - 2, y0 + cellH + 21, botSign + ' ' + botNet, { size: 11, weight: 'bold', fill: signColor(botSign), anchor: 'start' }));
   }
 
   // series link net labels
   for (var li = 0; li < links.length; li++) {
     var lk = links[li];
-    shapes.push(mkText(lk.labelX, lk.labelY, 'N' + lk.netIndex, { size: 11, weight: 'bold', fill: PALETTE.cyan, anchor: lk.tapPlacement === 'right' ? 'start' : 'middle' }));
+    shapes.push(mkText(lk.labelX, lk.labelY, 'N' + lk.netIndex, { size: 11, weight: 'bold', fill: PALETTE.cyan, anchor: lk.tapPlacement === 'left' ? 'end' : 'start' }));
   }
 
   // ---- BMS balance tags B0..BS ----
-  function drawTag(x, y, label, sub) {
+  function drawTag(x, y, label) {
     shapes.push(mkCircle(x, y, 14, { fill: '#3b0764', stroke: PALETTE.purple, sw: 2 }));
     shapes.push(mkText(x, y + 4, label, { size: 11, weight: 'bold', fill: '#e9d5ff', anchor: 'middle' }));
-    if (sub) shapes.push(mkText(x, y + 27, sub, { size: 9, fill: PALETTE.muted, anchor: 'middle' }));
   }
-  // N0 tag at S1 negative busbar (center) - only on the page that shows S1
   var lay0 = layout[0];
-  if (lay0.visible) {
-    var negPlane0 = lay0.negPlane;
-    var n0x = lay0.cx, n0y = negPlane0 === 'top' ? lay0.y0 - 34 : lay0.y0 + cellH + 34;
-    shapes.push(mkLine(n0x, busY(lay0, negPlane0), n0x, n0y + (negPlane0 === 'top' ? 14 : -14), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
-    drawTag(n0x, n0y, 'B0', 'PACK-');
-  }
-  // NS tag at last group positive busbar
+  var negPlane0 = lay0.negPlane;
+  // PACK+ lead: leaves the last group on its free side, then drops below the grid
   var layL = layout[S - 1];
   var posPlaneL = layL.posPlane;
-  if (layL.visible) {
-    var nsY = posPlaneL === 'top' ? layL.y0 - 34 : layL.y0 + cellH + 34;
-    shapes.push(mkLine(layL.cx, busY(layL, posPlaneL), layL.cx, nsY + (posPlaneL === 'top' ? 14 : -14), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
-    drawTag(layL.cx, nsY, 'B' + S, 'PACK+');
-  }
+  var exitLeft = layL.row % 2 === 1;
+  var plusX = exitLeft ? layL.x - 26 : layL.x + groupW + 26;
   // middle taps
   for (li = 0; li < links.length; li++) {
     lk = links[li];
     var lx = lk.tapX, ly = lk.tapY;
-    drawTag(lx, ly, 'B' + lk.netIndex, 'N' + lk.netIndex);
+    drawTag(lx, ly, 'B' + lk.netIndex);
   }
 
   // ---- main output leads ----
@@ -260,6 +259,8 @@ function buildWiringModel(plan, opts) {
     var yNegA = busY(lay0, negPlane0);
     var ptsNeg = [[lay0.x - 5, yNegA], [leftX, yNegA], [leftX, termY]];
     shapes.push(mkPoly(ptsNeg, { stroke: PALETTE.red, sw: 5 }));
+    drawTag(leftX, lay0.y0 + cellH + 44, 'B0');
+    shapes.push(mkText(leftX + 20, lay0.y0 + cellH + 48, 'N0 PACK-', { size: 11, weight: 'bold', fill: PALETTE.red, anchor: 'start' }));
     shapes.push(mkCircle(leftX, termY, 16, { fill: '#450a0a', stroke: PALETTE.red, sw: 3 }));
     shapes.push(mkText(leftX, termY + 5, '−', { size: 22, weight: 'bold', fill: '#fecaca', anchor: 'middle' }));
     shapes.push(mkText(leftX + 24, termY - 4, 'PACK- (N0)', { size: 12, weight: 'bold', fill: PALETTE.red }));
@@ -267,10 +268,11 @@ function buildWiringModel(plan, opts) {
   }
 
   if (layL.visible) {
-    // PACK+ : route from last group POS busbar to right margin then down, include fuse
     var yPosL = busY(layL, posPlaneL);
-    var ptsPos = [[layL.x + groupW + 5, yPosL], [rightX, yPosL], [rightX, termY - 42]];
-    shapes.push(mkPoly(ptsPos, { stroke: PALETTE.green, sw: 5 }));
+    var laneY = layL.y0 + cellH + 84;
+    shapes.push(mkPoly([[exitLeft ? layL.x - 5 : layL.x + groupW + 5, yPosL], [plusX, yPosL], [plusX, laneY], [rightX, laneY], [rightX, termY - 42]], { stroke: PALETTE.green, sw: 5 }));
+    drawTag(plusX, layL.y0 + cellH + 44, 'B' + S);
+    shapes.push(mkText(plusX + 20, layL.y0 + cellH + 48, 'N' + S + ' PACK+', { size: 11, weight: 'bold', fill: PALETTE.green, anchor: 'start' }));
     // fuse symbol on PACK+ lead before terminal
     shapes.push(mkCircle(rightX, termY - 28, 14, { fill: '#1f2937', stroke: PALETTE.amber, sw: 2.5 }));
     shapes.push(mkText(rightX, termY - 24, 'F1', { size: 11, weight: 'bold', fill: PALETTE.amber, anchor: 'middle' }));
@@ -282,14 +284,11 @@ function buildWiringModel(plan, opts) {
     shapes.push(mkText(rightX - 24, termY + 4, 'S' + S + ' positive busbar → F1 ' + plan.bms.fuse_rating_a + ' A', { size: 10, fill: PALETTE.muted, anchor: 'end' }));
   }
 
-  // BMS summary block at bottom center
+  // BMS summary below the terminals
   var bx = diagW / 2;
-  shapes.push(mkText(bx, termY - 32, 'BMS: ' + plan.bms.type + ' (common port) — balance harness ' + plan.bms.connector, { size: 13, weight: 'bold', fill: PALETTE.purple, anchor: 'middle' }));
-  shapes.push(mkText(bx, termY - 14, 'Balance pins B0..B' + S + ' → nets N0..N' + S + ' as tagged. MAIN: B- = PACK-, P- = LOAD-, PACK+ → F1 → LOAD+', { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
-  shapes.push(mkText(bx, termY + 2, 'Pack IR (cell-side): ' + plan.configuration.pack_ir_mohm + ' mΩ  •  Max continuous ' + plan.configuration.max_continuous_a + ' A  •  Charge ' + plan.configuration.charge_current_a + ' A  •  ' + plan.project.name + ' Rev ' + plan.project.revision, { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
-  if (pageCount > 1) {
-    shapes.push(mkText(diagW - 36, 44, 'Page ' + pageIndex + ' / ' + pageCount + '  (rows ' + (rowStart + 1) + '-' + rowEnd + ' of ' + gridRows + ')', { size: 12, weight: 'bold', fill: PALETTE.cyan, anchor: 'end' }));
-  }
+  shapes.push(mkText(bx, termY + 46, 'BMS: ' + plan.bms.type + ' — balance harness ' + plan.bms.connector, { size: 12, weight: 'bold', fill: PALETTE.purple, anchor: 'middle' }));
+  shapes.push(mkText(bx, termY + 61, 'Balance pins B0..B' + S + ' → nets N0..N' + S + ' as tagged. MAIN: B- = PACK-, P- = LOAD-, PACK+ → F1 → LOAD+', { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
+  shapes.push(mkText(bx, termY + 76, 'Pack IR (cell-side): ' + plan.configuration.pack_ir_mohm + ' mΩ  •  Max continuous ' + plan.configuration.max_continuous_a + ' A  •  Charge ' + plan.configuration.charge_current_a + ' A', { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
 
   return { width: diagW, height: diagH, shapes: shapes, rowStart: rowStart, rowEnd: rowEnd, pageIndex: pageIndex, pageCount: pageCount, layout: layout.map(function (l) { return { group: l.index, row: l.row, col: l.col, visible: l.visible }; }) };
 }
@@ -347,7 +346,7 @@ function buildMechanicalModel(plan) {
     shapes.push(mkRect(bx, by, bw, bh, { rx: 3, fill: '#13233b', stroke: PALETTE.amber, sw: 1.5 }));
     var up = (gi + 1) % 2 === 1;
     shapes.push(mkText(bx + 6, by + bh + 12 > by + bh ? by + 12 : by + 12, 'S' + (gi + 1) + (up ? ' +UP' : ' +DOWN'), { size: 10, weight: 'bold', fill: PALETTE.amber }));
-    // cells as circles (diameter 21.2mm scaled)
+    // cells as circles (real diameter, scaled)
     var rPx = (spec.diameter_mm / 2) * scale;
     for (var pi = 0; pi < g.cells.length; pi++) {
       var cell = g.cells[pi];
@@ -435,4 +434,4 @@ function buildMechanicalModel(plan) {
   return { width: width, height: height, shapes: shapes };
 }
 
-module.exports = { PALETTE, mkRect, mkLine, mkCircle, mkText, mkPoly, buildWiringModel, buildMechanicalModel }; /* @bundle-strip */
+module.exports = { PALETTE, mkRect, mkLine, mkCircle, mkText, mkPoly, WIRING_PAGE, buildWiringModel, buildMechanicalModel }; /* @bundle-strip */

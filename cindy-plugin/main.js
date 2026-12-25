@@ -350,9 +350,12 @@ function computeBom(plan) {
   var usedCells = plan.usedCells.length;
   var caseOuter = mech.casing.outer_mm;
 
+  var cellName = spec.is_custom_size ? 'Li-ion cell, ' + spec.diameter_mm + ' x ' + spec.length_mm + ' mm' : '21700 Li-ion cell';
+  var cellSize = spec.is_custom_size ? spec.diameter_mm + ' mm' : '21700';
+
   var items = [
-    { ref: 'CELL', category: 'cells', description: '21700 Li-ion cell (verify exact cell datasheet)', qty: usedCells, unit: 'pcs', spec: spec.label + ' / ' + plan.configuration.cell_capacity_range_mah + ' mAh / IR ' + plan.configuration.cell_ir_range_mohm + ' mOhm (profile: ' + (spec.profile_source || 'not recorded') + ')', note: 'Used cells. Capacity-grouped only; IR recorded, not optimised. Unused spare cells: ' + plan.discardedCells.length },
-    { ref: 'HLD', category: 'mechanical', description: '21700 cell holder / spacer, ' + spec.pitch_mm + ' mm pitch', qty: usedCells, unit: 'positions', spec: 'Holder block ' + round1(mech.block_width_mm) + ' x ' + round1(mech.block_length_mm) + ' mm per group block; ' + mech.grid_cols + ' x ' + mech.grid_rows + ' grid', note: 'Holds cells at ' + spec.pitch_mm + ' mm pitch; glue blocks to casing floor' },
+    { ref: 'CELL', category: 'cells', description: cellName + ' (verify exact cell datasheet)', qty: usedCells, unit: 'pcs', spec: spec.label + ' / ' + plan.configuration.cell_capacity_range_mah + ' mAh / IR ' + plan.configuration.cell_ir_range_mohm + ' mOhm (profile: ' + (spec.profile_source || 'not recorded') + ')', note: 'Used cells. Capacity-grouped only; IR recorded, not optimised. Unused spare cells: ' + plan.discardedCells.length },
+    { ref: 'HLD', category: 'mechanical', description: cellSize + ' cell holder / spacer, ' + spec.pitch_mm + ' mm pitch', qty: usedCells, unit: 'positions', spec: 'Holder block ' + round1(mech.block_width_mm) + ' x ' + round1(mech.block_length_mm) + ' mm per group block; ' + mech.grid_cols + ' x ' + mech.grid_rows + ' grid', note: 'Holds cells at ' + spec.pitch_mm + ' mm pitch; glue blocks to casing floor' },
     { ref: 'CASE', category: 'mechanical', description: 'Enclosure box, custom (PRELIMINARY estimate)', qty: 1, unit: 'pcs', spec: 'Outer ' + caseOuter.width + ' x ' + caseOuter.depth + ' x ' + caseOuter.height + ' mm, wall ' + mech.casing.wall_mm + ' mm, ' + mech.casing.material_recommended, note: 'Simplified estimate without tolerances; inner ' + mech.casing.inner_mm.width + ' x ' + mech.casing.inner_mm.depth + ' x ' + mech.casing.inner_mm.height + ' mm. BMS compartment is a conceptual location overlay — verify real BMS envelope/mounting/clearance/isolation/heat path.' },
     { ref: 'LID', category: 'mechanical', description: 'Enclosure lid + gasket', qty: 1, unit: 'set', spec: 'Lid plate ' + mech.casing.lid_thickness_mm + ' mm, closed-cell foam gasket', note: 'Screw-on, 4x M3 screws' },
     { ref: 'NKL', category: 'electrical', description: 'Pure nickel strip 8 mm x 0.15 mm (PRELIMINARY screening)', qty: nickelM, unit: 'm', spec: 'Arithmetic cut list: ' + parallelCount + ' parallel busbars @ ' + parallelStrip + ' mm + ' + seriesCount + ' series links (' + seriesLinkItems.map(function (x) { return x.length_mm; }).join('/') + ' mm); ' + nickelLayers + ' layer(s) per interconnect (+15% waste). Assumed single-layer value ' + (plan.nickel ? plan.nickel.single_strip_rating_a : 9.6) + ' A vs placeholder ' + cont + ' A current — NOT verified ampacity.', note: 'Preliminary placeholder; validate strip cross-section, weld/contact resistance, temperature rise, cooling and duty cycle. Follow qualified assembly procedure and exact datasheets. ' + (plan.nickel ? plan.nickel.note : '') },
@@ -361,7 +364,7 @@ function computeBom(plan) {
     { ref: 'PWR-W', category: 'electrical', description: 'Main power wire, ' + mainWire.awg + ' AWG silicone (placeholder)', qty: 3, unit: 'pcs', spec: '160 mm each placeholder; ' + mainWire.area_mm2 + ' mm2, assumed ' + mainWire.amp_a + ' A free-air ampacity for ' + cont + ' A (assumption, not a datasheet); terminal names (PACK+/PACK-/BMS B-/P-/LOAD+) to be reconciled with exact selected BMS schematic', note: 'Placeholder gauge from a fixed ampacity table; verify conductor ampacity for the real bundling/temperature, fusing, insulation and crimp/termination per qualified design and exact datasheets.' },
     { ref: 'FUSE', category: 'electrical', description: 'Main fuse + holder (HEURISTIC placeholder)', qty: 1, unit: 'set', spec: 'Placeholder ' + fuseA + ' A, DC voltage rating >= ' + round1(plan.configuration.full_charge_v * 1.25) + ' V (1.25 x ' + plan.configuration.full_charge_v + ' V full charge), DC interrupt rating from fault study, proper holder', note: 'Placeholder value derived heuristically. Do NOT use 32 V automotive ATO blade fuses or AC glass fuses on this pack; select a DC-rated fuse and holder, then reconcile terminal topology with the selected BMS schematic and qualified design.' },
     { ref: 'XT60', category: 'electrical', description: 'Main output connector (placeholder)', qty: 1, unit: 'pair', spec: conn + ' (heuristic based on placeholder BMS current)', note: 'Placeholder — verify connector current/voltage rating, mating pair and polarity against exact design; terminal naming to be confirmed with BMS schematic.' },
-    { ref: 'PAPER', category: 'insulation', description: 'Insulator ring / fish paper 21700', qty: usedCells, unit: 'pcs', spec: 'Adhesive 21700 terminal insulator rings', note: 'Quantity estimate; follow qualified insulation/assembly procedure and exact cell holder instructions.' },
+    { ref: 'PAPER', category: 'insulation', description: 'Insulator ring / fish paper ' + cellSize, qty: usedCells, unit: 'pcs', spec: 'Adhesive ' + cellSize + ' terminal insulator rings', note: 'Quantity estimate; follow qualified insulation/assembly procedure and exact cell holder instructions.' },
     { ref: 'HTS', category: 'insulation', description: 'PVC heat shrink sleeve / Kapton tape (placeholder)', qty: 1, unit: 'set', spec: '120 mm flat width shrink sleeve + Kapton tape roll placeholder', note: 'Placeholder quantity/spec; verify insulation system, temperature rating, creepage/clearance and qualified assembly procedure.' },
     { ref: 'M3', category: 'mechanical', description: 'M3 screw + threaded insert', qty: 4, unit: 'set', spec: 'M3 x 8 mm stainless, brass heat-set insert', note: 'Lid mounting at 4 corners' }
   ];
@@ -373,8 +376,8 @@ function computeBom(plan) {
  * 10-engine.js — battery pack design engine (pure, deterministic)
  * ========================================================================== */
 
-var ENGINE_VERSION = '2.3.2';
-var PLUGIN_VERSION = '2.3.2';
+var ENGINE_VERSION = '2.3.3';
+var PLUGIN_VERSION = '2.3.3';
 
 var CELL_SPECS = {
   '21700': {
@@ -396,8 +399,68 @@ var CELL_SPECS = {
 
 function getCellSpec(model) {
   var key = String(model || '21700');
-  if (!CELL_SPECS[key]) throw new Error('Unsupported cell model "' + key + '". Supported: 21700');
+  if (!CELL_SPECS[key]) throw new Error('Unsupported cell model "' + key + '". Supported: 21700, or "custom" with a complete cell_profile');
   return CELL_SPECS[key];
+}
+
+var PROFILE_FIELDS = ['nominal_v', 'max_v', 'min_v', 'recommended_cutoff_v', 'typical_current_a', 'max_continuous_a', 'diameter_mm', 'length_mm', 'pitch_mm', 'holder_wall_mm', 'holder_height_mm', 'weight_g'];
+// Without these a cell cannot be sized or protected, so another cell's values must never stand in for them.
+var REQUIRED_CUSTOM_FIELDS = ['diameter_mm', 'length_mm', 'nominal_v', 'max_v', 'min_v', 'max_continuous_a'];
+
+/**
+ * Resolve the cell used by the plan from the size preset and the caller's cell_profile.
+ * Values the caller did not supply are listed in `assumed_fields`.
+ */
+function resolveCellSpec(model, profile) {
+  var generic = CELL_SPECS['21700'];
+  var hasProfile = !!profile && typeof profile === 'object';
+  var isPreset = !!CELL_SPECS[String(model || '21700')];
+  if (!isPreset && !hasProfile) getCellSpec(model); // throws the "Unsupported cell model" error
+  var spec = JSON.parse(JSON.stringify(isPreset ? getCellSpec(model) : generic));
+  spec.assumed_fields = [];
+  if (!hasProfile) {
+    spec.profile_source = 'generic 21700 size profile (NOT a manufacturer datasheet)';
+    spec.is_generic_profile = true;
+    return spec;
+  }
+
+  var given = Object.create(null);
+  PROFILE_FIELDS.forEach(function (name) {
+    if (profile[name] === undefined || profile[name] === null) return;
+    var value = Number(profile[name]);
+    if (!isFinite(value) || value <= 0) throw new Error('cell_profile.' + name + ' must be a positive number');
+    spec[name] = value;
+    given[name] = true;
+  });
+  if (!isPreset) {
+    var missing = REQUIRED_CUSTOM_FIELDS.filter(function (name) { return !given[name]; });
+    if (missing.length > 0) {
+      throw new Error('Missing required cell_profile values for cell model "' + String(model).slice(0, 40) + '": ' + missing.join(', ') + '. Take them from the exact cell datasheet.');
+    }
+  }
+
+  // Optional values follow the actual cell instead of the 21700 preset.
+  if (given.diameter_mm && !given.pitch_mm) spec.pitch_mm = round1(spec.diameter_mm + generic.pitch_mm - generic.diameter_mm);
+  if (given.length_mm && !given.holder_height_mm) spec.holder_height_mm = round1(spec.length_mm + generic.holder_height_mm - generic.length_mm);
+  if ((given.diameter_mm || given.length_mm) && !given.weight_g) {
+    spec.weight_g = round1(generic.weight_g * (spec.diameter_mm * spec.diameter_mm * spec.length_mm) / (generic.diameter_mm * generic.diameter_mm * generic.length_mm));
+  }
+  if (given.max_continuous_a && !given.typical_current_a) spec.typical_current_a = spec.max_continuous_a;
+  if (!given.recommended_cutoff_v) spec.recommended_cutoff_v = Math.min(spec.nominal_v, Math.max(spec.min_v, spec.recommended_cutoff_v));
+
+  if (spec.max_v <= spec.min_v) throw new Error('cell_profile max_v must be greater than min_v');
+  if (spec.nominal_v < spec.min_v || spec.nominal_v > spec.max_v) throw new Error('cell_profile.nominal_v must be between min_v and max_v');
+  if (spec.pitch_mm < spec.diameter_mm) throw new Error('cell_profile.pitch_mm must be at least diameter_mm (cells would overlap)');
+  if (spec.holder_height_mm < spec.length_mm) throw new Error('cell_profile.holder_height_mm must be at least length_mm');
+
+  spec.assumed_fields = PROFILE_FIELDS.filter(function (name) { return !given[name]; });
+  var label = profile.label ? String(profile.label).trim().slice(0, 80) : '';
+  spec.label = label || (isPreset ? spec.label : 'Custom cell (profile supplied)');
+  spec.profile_source = 'user-provided cell_profile (verify against exact datasheet)'
+    + (spec.assumed_fields.length > 0 ? '; assumed, not supplied: ' + spec.assumed_fields.join(', ') : '');
+  spec.is_generic_profile = false;
+  spec.is_custom_size = !isPreset || !!(given.diameter_mm || given.length_mm);
+  return spec;
 }
 
 function normalizeCellsInput(args) {
@@ -702,37 +765,9 @@ function balanceGroupsByIr(groups, maxCellDiff, maxPackDiff, maxSwaps) {
  * @returns {BatteryPackPlan}
  */
 function buildPlan(args) {
-  var spec;
-  try {
-    spec = JSON.parse(JSON.stringify(getCellSpec(args.cell_model)));
-  } catch (err) {
-    // Any cell size is allowed when a full cell_profile is supplied: cell_model "custom".
-    if (args.cell_profile && typeof args.cell_profile === 'object') {
-      spec = JSON.parse(JSON.stringify(CELL_SPECS['21700']));
-      spec.label = 'Custom cell (profile supplied)';
-    } else {
-      throw err;
-    }
-  }
-  var cellProfileSource = 'generic 21700 size profile (NOT a manufacturer datasheet)';
-  var cellProfileIsGeneric = true;
-  if (args.cell_profile && typeof args.cell_profile === 'object') {
-    var profileFields = ['nominal_v', 'max_v', 'min_v', 'recommended_cutoff_v', 'typical_current_a', 'max_continuous_a', 'diameter_mm', 'length_mm', 'pitch_mm', 'holder_wall_mm', 'holder_height_mm', 'weight_g'];
-    for (var pf = 0; pf < profileFields.length; pf++) {
-      var pfName = profileFields[pf];
-      if (args.cell_profile[pfName] !== undefined && args.cell_profile[pfName] !== null) {
-        var pfVal = Number(args.cell_profile[pfName]);
-        if (!isFinite(pfVal) || pfVal <= 0) throw new Error('cell_profile.' + pfName + ' must be a positive number');
-        spec[pfName] = pfVal;
-      }
-    }
-    if (args.cell_profile.label) spec.label = String(args.cell_profile.label).trim().slice(0, 80) || spec.label;
-    cellProfileSource = 'user-provided cell_profile (verify against exact datasheet)';
-    cellProfileIsGeneric = false;
-  }
-  if (spec.max_v <= spec.min_v) throw new Error('cell_profile max_v must be greater than min_v');
-  spec.profile_source = cellProfileSource;
-  spec.is_generic_profile = cellProfileIsGeneric;
+  var spec = resolveCellSpec(args.cell_model, args.cell_profile);
+  var cellProfileSource = spec.profile_source;
+  var cellProfileIsGeneric = spec.is_generic_profile;
   var cells = normalizeCellsInput(args);
   var N = cells.length;
   var ch = chooseSeriesCount(cells, args);
@@ -1252,6 +1287,12 @@ function buildPlan(args) {
   if (cellProfileIsGeneric) {
     warnings.push('Generic 21700 voltage/current/geometry values used (nominal 3.6 V, max 4.2 V, min 2.5 V, 8 A continuous assumption). Replace with exact datasheet-backed cell_profile.');
   }
+  if (!cellProfileIsGeneric && spec.assumed_fields.length > 0) {
+    warnings.push('CELL PROFILE: these values were not supplied and are assumed: ' + spec.assumed_fields.map(function (name) { return name + '=' + spec[name]; }).join(', ') + '. Replace them with exact datasheet values.');
+  }
+  if (contA < maxCont || fuseA < contA * 1.25) {
+    warnings.push('PLACEHOLDER LIMIT: the cells allow ' + maxCont + ' A, but the placeholder list ends at BMS ' + contA + ' A / fuse ' + fuseA + ' A. These two values are not matched to each other or to the pack; select both from exact datasheets.');
+  }
   if (cellsOverLimit > 0) {
     warnings.push('CURRENT SHARING: ' + cellsOverLimit + ' cell(s) exceed the ' + cellMaxCont + ' A cell profile limit at ' + round1(shareCurrent) + ' A pack current (max ' + shareMax + ' A on ' + (worstCell ? worstCell.cell_id : '-') + '). IR imbalance must be corrected before paralleling.');
   }
@@ -1319,7 +1360,7 @@ function buildPlan(args) {
       generated_at: nowIsoStamp(),
       revision_history: [{ revision: revision, date: dateStr, description: 'Initial design generated by Battery Pack Builder plugin v' + PLUGIN_VERSION }],
       assumptions: [
-        'Generic 21700 profile defaults: nominal 3.6 V, full 4.2 V, cutoff 2.5 V, 8 A continuous assumption, 21.2 x 70.5 mm, pitch 22.5 mm, holder 74 mm — assumptions, not a datasheet; override via cell_profile',
+        cellProfileIsGeneric ? 'Generic 21700 profile defaults: nominal 3.6 V, full 4.2 V, cutoff 2.5 V, 8 A continuous assumption, 21.2 x 70.5 mm, pitch 22.5 mm, holder 74 mm — assumptions, not a datasheet; override via cell_profile' : 'Cell values: ' + cellProfileSource,
         'Uniform SxP topology: every series group contains exactly P cells; extra cells are unused spares',
         'Holder, casing, weight, BMS/fuse/connector and charge values are simplified estimates/placeholders; verify against exact datasheets and purchased parts',
         'Capacity matching uses conservative group capacity = cells in group x smallest cell capacity in that group; IR is recorded but not optimised',
@@ -1563,6 +1604,9 @@ function mkPoly(points, opts) {
 /* --------------------------------------------------------------------------
  * Wiring / electrical schematic diagram
  * ------------------------------------------------------------------------ */
+// Fixed vertical sizes of a wiring page; the PDF export uses them to decide how many rows fit.
+var WIRING_PAGE = { top: 176, bottom: 130, rowStride: 214 };
+
 function buildWiringModel(plan, opts) {
   opts = opts || {};
   var S = plan.configuration.series;
@@ -1571,11 +1615,11 @@ function buildWiringModel(plan, opts) {
   var shapes = [];
 
   var cellW = 46, cellH = 84, cellGap = 8;
-  var groupGap = 54;
   var padX = 80;
-  var padTop = 164; // leaves room for title, status and legend above the first group header
+  var padTop = WIRING_PAGE.top; // leaves room for title, status and legend above the first group header
   var groupW = P * cellW + (P - 1) * cellGap;
-  var rowStride = cellH + 130;
+  var groupGap = Math.max(54, 130 - groupW); // the group subtitle must fit even above a single cell
+  var rowStride = WIRING_PAGE.rowStride;
   var mech = plan.mechanical;
   var gridCols = mech.grid_cols;
   var gridRows = mech.grid_rows;
@@ -1586,15 +1630,21 @@ function buildWiringModel(plan, opts) {
   var visRows = Math.max(1, rowEnd - rowStart);
   var pageIndex = Math.floor(rowStart / rowsPerPage) + 1;
   var pageCount = Math.ceil(gridRows / rowsPerPage);
-  var diagW = padX * 2 + gridCols * groupW + (gridCols - 1) * groupGap + 70;
+  var leftWraps = gridRows > 2; // every second wrap runs on the left edge, next to the PACK- lead
+  var gridX = padX + (leftWraps ? 40 : 0);
+  var diagW = Math.max(660, gridX + padX + gridCols * groupW + (gridCols - 1) * groupGap + 70);
   var bottomBlockTop = padTop + visRows * rowStride;
-  var diagH = bottomBlockTop + 118;
+  var diagH = bottomBlockTop + WIRING_PAGE.bottom;
 
   shapes.push(mkRect(0, 0, diagW, diagH, { fill: PALETTE.bg }));
-  shapes.push(mkText(36, 44, plan.project.name + ' — ' + S + 'S' + P + 'P Wiring Diagram', { size: 26, weight: 'bold' }));
-  shapes.push(mkText(36, 68, plan.configuration.nominal_v + ' V nominal / ' + plan.configuration.full_charge_v + ' V full / ' + plan.configuration.capacity_ah + ' Ah / ' + plan.configuration.energy_wh + ' Wh  •  uniform ' + S + 'S' + P + 'P  •  Rev ' + plan.project.revision + '  •  ' + plan.project.date, { size: 13, fill: PALETTE.muted }));
-  shapes.push(mkText(36, 90, 'PRELIMINARY ESTIMATE — NOT CONSTRUCTION-APPROVED (see warnings)', { size: 11, fill: PALETTE.amber, weight: 'bold' }));
-  shapes.push(mkText(36, 108, 'Legend: amber bars = nickel busbars  •  purple tags = BMS balance connector pins B0..B' + S + '  •  odd groups +UP, even groups +DOWN  •  series links alternate top/bottom planes', { size: 11, fill: PALETTE.muted }));
+  shapes.push(mkText(36, 38, plan.project.name + ' — ' + S + 'S' + P + 'P Wiring Diagram', { size: 24, weight: 'bold' }));
+  shapes.push(mkText(36, 58, plan.configuration.nominal_v + ' V nominal / ' + plan.configuration.full_charge_v + ' V full / ' + plan.configuration.capacity_ah + ' Ah / ' + plan.configuration.energy_wh + ' Wh  •  uniform ' + S + 'S' + P + 'P  •  Rev ' + plan.project.revision + '  •  ' + plan.project.date, { size: 12, fill: PALETTE.muted }));
+  shapes.push(mkText(36, 75, 'PRELIMINARY ESTIMATE — NOT CONSTRUCTION-APPROVED (see warnings)', { size: 11, fill: PALETTE.amber, weight: 'bold' }));
+  shapes.push(mkText(36, 90, 'Amber = nickel busbars and series links  •  purple tags = BMS balance pins B0..B' + S, { size: 10, fill: PALETTE.muted }));
+  shapes.push(mkText(36, 103, 'Odd groups +UP, even groups +DOWN  •  series links alternate top/bottom planes', { size: 10, fill: PALETTE.muted }));
+  if (pageCount > 1) {
+    shapes.push(mkText(36, 118, 'Page ' + pageIndex + ' / ' + pageCount + '  (rows ' + (rowStart + 1) + '-' + rowEnd + ' of ' + gridRows + ')', { size: 11, weight: 'bold', fill: PALETTE.cyan }));
+  }
 
   // Layout comes from the mechanical grid (same serpentine positions as the top view),
   // so the schematic matches the physical placement instead of an independent order.
@@ -1603,7 +1653,7 @@ function buildWiringModel(plan, opts) {
     var pos = mech.group_positions[gi];
     var row = pos.layout_row - 1;
     var col = pos.layout_col - 1;
-    var gx = padX + col * (groupW + groupGap);
+    var gx = gridX + col * (groupW + groupGap);
     var y0 = padTop + (row - rowStart) * rowStride;
     layout.push({
       index: gi + 1,
@@ -1631,16 +1681,7 @@ function buildWiringModel(plan, opts) {
     var plane = (k % 2 === 1) ? 'top' : 'bottom';
     var yA = busY(A, plane), yB = busY(B, plane);
     var link = { netIndex: k, plane: plane, tapX: 0, tapY: 0, tapPlacement: 'above' };
-    if (!A.visible || !B.visible) {
-      // The connection continues on another page: mark it at the page edge.
-      var vis = A.visible ? A : B;
-      var other = A.visible ? B : A;
-      var yEdge = busY(vis, plane);
-      var markerX = vis.x + groupW + 8;
-      shapes.push(mkText(markerX, yEdge + (plane === 'top' ? -6 : 14), 'N' + k + ' → str. ' + pageOfRow(other.row), { size: 9, fill: PALETTE.muted, anchor: 'start' }));
-      shapes.push(mkLine(markerX - 6, yEdge, markerX + 2, yEdge, { stroke: PALETTE.amberHi, sw: 3, dash: '3,2' }));
-      continue;
-    }
+    if (!A.visible && !B.visible) continue;
     if (A.row === B.row) {
       // horizontal neighbours
       var left = A.col < B.col ? A : B;
@@ -1648,28 +1689,39 @@ function buildWiringModel(plan, opts) {
       var x1 = left.x + groupW + 4;
       var x2 = right.x - 4;
       shapes.push(mkRect(x1, yA - 4, x2 - x1, 8, { fill: PALETTE.amberHi, stroke: '#7c4a03', sw: 1 }));
-      link.labelX = (x1 + x2) / 2;
-      link.labelY = plane === 'top' ? yA - 18 : yA + 30;
       link.tapX = (x1 + x2) / 2;
-      link.tapY = plane === 'top' ? yA - 34 : yA + 34;
+      link.tapY = plane === 'top' ? yA - 36 : yA + 36;
+      link.labelX = link.tapX + 4;
+      link.labelY = plane === 'top' ? yA - 9 : yA + 17;
       link.tapPlacement = plane === 'top' ? 'above' : 'below';
-    } else {
-      // vertical neighbours (serpentine wrap): start and end exactly on the two busbars
-      var routeX = Math.max(A.x, B.x) + groupW + 22;
-      var pts = [[A.x + groupW + 5, yA], [routeX, yA], [routeX, yB], [B.x + groupW + 5, yB]];
-      shapes.push(mkPoly(pts, { stroke: PALETTE.amberHi, sw: 6 }));
-      link.labelX = routeX + 8;
-      link.labelY = (yA + yB) / 2 + 4;
-      link.tapX = routeX + 30;
+      shapes.push(mkLine(link.tapX, link.tapY + (plane === 'top' ? 14 : -14), link.tapX, yA + (plane === 'top' ? -4 : 4), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
+      links.push(link);
+      continue;
+    }
+    // Serpentine wrap: run it on the outer edge of the grid, where no other net passes.
+    // Consecutive wraps alternate sides, so in a single column they never overlap either.
+    var onLeft = A.row % 2 === 1;
+    var edge = function (lay) { return onLeft ? lay.x - 5 : lay.x + groupW + 5; };
+    var routeX = onLeft ? A.x - 34 : A.x + groupW + 27;
+    link.tapPlacement = onLeft ? 'left' : 'right';
+    link.tapX = routeX;
+    link.labelX = routeX + (onLeft ? -18 : 18);
+    if (A.visible && B.visible) {
+      shapes.push(mkPoly([[edge(A), yA], [routeX, yA], [routeX, yB], [edge(B), yB]], { stroke: PALETTE.amberHi, sw: 6 }));
       link.tapY = (yA + yB) / 2;
-      link.tapPlacement = 'right';
-    }
-    links.push(link);
-    if (link.tapPlacement === 'right') {
-      shapes.push(mkLine(link.tapX - 14, link.tapY, link.tapX - 4, link.tapY, { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
     } else {
-      shapes.push(mkLine(link.tapX, link.tapY + (plane === 'top' ? 12 : -12), link.tapX, link.tapY + (plane === 'top' ? -3 : 3), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
+      // Page break: draw the half leaving (A) or entering (B) this page. The balance tag stays
+      // with A, so every pin is tagged once across all pages.
+      var vis = A.visible ? A : B;
+      var stubFrom = busY(vis, plane);
+      var stubTo = A.visible ? vis.y0 + cellH + 62 : vis.y0 - 40;
+      shapes.push(mkPoly([[edge(vis), stubFrom], [routeX, stubFrom], [routeX, stubTo]], { stroke: PALETTE.amberHi, sw: 6 }));
+      shapes.push(mkText(routeX, A.visible ? stubTo + 14 : stubTo - 6, 'N' + k + ' → page ' + pageOfRow(A.visible ? B.row : A.row), { size: 10, weight: 'bold', fill: PALETTE.cyan, anchor: 'middle' }));
+      if (!A.visible) continue;
+      link.tapY = vis.y0 + cellH + 36;
     }
+    link.labelY = link.tapY + 4;
+    links.push(link);
   }
 
   // ---- groups & cells ----
@@ -1680,7 +1732,7 @@ function buildWiringModel(plan, opts) {
     var x0 = lay.x, y0 = lay.y0;
     // header
     shapes.push(mkText(x0 + groupW / 2, y0 - 40, 'S' + (gi + 1), { size: 20, weight: 'bold', fill: PALETTE.amber, anchor: 'middle' }));
-    shapes.push(mkText(x0 + groupW / 2, y0 - 22, g.cells.length + 'P / ' + g.capacity_mah + ' mAh / +' + (lay.posPlane === 'top' ? 'UP' : 'DOWN'), { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
+    shapes.push(mkText(x0 + groupW / 2, y0 - 26, g.cells.length + 'P / ' + g.capacity_mah + ' mAh' + (P > 1 ? ' / +' + (lay.posPlane === 'top' ? 'UP' : 'DOWN') : ''), { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
     // cells
     for (var pi = 0; pi < g.cells.length; pi++) {
       var cell = g.cells[pi];
@@ -1701,51 +1753,39 @@ function buildWiringModel(plan, opts) {
     // busbars (drawn on top of cell edges)
     shapes.push(mkRect(x0 - 5, y0 - 8, groupW + 10, 8, { rx: 2, fill: PALETTE.amberHi, stroke: '#7c4a03', sw: 1 }));
     shapes.push(mkRect(x0 - 5, y0 + cellH, groupW + 10, 8, { rx: 2, fill: PALETTE.amberHi, stroke: '#7c4a03', sw: 1 }));
-    // polarity labels beside busbars
+    // polarity and net of each busbar, clear of the links that leave its ends
     var topSign = lay.posPlane === 'top' ? '+' : '−';
     var botSign = lay.posPlane === 'top' ? '−' : '+';
-    shapes.push(mkText(x0 - 14, y0 - 1, topSign, { size: 18, weight: 'bold', fill: topSign === '+' ? PALETTE.green : PALETTE.red, anchor: 'middle' }));
-    shapes.push(mkText(x0 - 14, y0 + cellH + 17, botSign, { size: 18, weight: 'bold', fill: botSign === '+' ? PALETTE.green : PALETTE.red, anchor: 'middle' }));
-    // net label on each busbar (right end)
+    var signColor = function (sign) { return sign === '+' ? PALETTE.green : PALETTE.red; };
     var topNet = lay.posPlane === 'top' ? 'N' + (gi + 1) : 'N' + gi;
     var botNet = lay.posPlane === 'top' ? 'N' + gi : 'N' + (gi + 1);
-    shapes.push(mkText(x0 + groupW + 14, y0 - 1, topNet, { size: 10, fill: PALETTE.muted, anchor: 'start' }));
-    shapes.push(mkText(x0 + groupW + 14, y0 + cellH + 19, botNet, { size: 10, fill: PALETTE.muted, anchor: 'start' }));
+    shapes.push(mkText(x0 - 2, y0 - 11, topSign + ' ' + topNet, { size: 11, weight: 'bold', fill: signColor(topSign), anchor: 'start' }));
+    shapes.push(mkText(x0 - 2, y0 + cellH + 21, botSign + ' ' + botNet, { size: 11, weight: 'bold', fill: signColor(botSign), anchor: 'start' }));
   }
 
   // series link net labels
   for (var li = 0; li < links.length; li++) {
     var lk = links[li];
-    shapes.push(mkText(lk.labelX, lk.labelY, 'N' + lk.netIndex, { size: 11, weight: 'bold', fill: PALETTE.cyan, anchor: lk.tapPlacement === 'right' ? 'start' : 'middle' }));
+    shapes.push(mkText(lk.labelX, lk.labelY, 'N' + lk.netIndex, { size: 11, weight: 'bold', fill: PALETTE.cyan, anchor: lk.tapPlacement === 'left' ? 'end' : 'start' }));
   }
 
   // ---- BMS balance tags B0..BS ----
-  function drawTag(x, y, label, sub) {
+  function drawTag(x, y, label) {
     shapes.push(mkCircle(x, y, 14, { fill: '#3b0764', stroke: PALETTE.purple, sw: 2 }));
     shapes.push(mkText(x, y + 4, label, { size: 11, weight: 'bold', fill: '#e9d5ff', anchor: 'middle' }));
-    if (sub) shapes.push(mkText(x, y + 27, sub, { size: 9, fill: PALETTE.muted, anchor: 'middle' }));
   }
-  // N0 tag at S1 negative busbar (center) - only on the page that shows S1
   var lay0 = layout[0];
-  if (lay0.visible) {
-    var negPlane0 = lay0.negPlane;
-    var n0x = lay0.cx, n0y = negPlane0 === 'top' ? lay0.y0 - 34 : lay0.y0 + cellH + 34;
-    shapes.push(mkLine(n0x, busY(lay0, negPlane0), n0x, n0y + (negPlane0 === 'top' ? 14 : -14), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
-    drawTag(n0x, n0y, 'B0', 'PACK-');
-  }
-  // NS tag at last group positive busbar
+  var negPlane0 = lay0.negPlane;
+  // PACK+ lead: leaves the last group on its free side, then drops below the grid
   var layL = layout[S - 1];
   var posPlaneL = layL.posPlane;
-  if (layL.visible) {
-    var nsY = posPlaneL === 'top' ? layL.y0 - 34 : layL.y0 + cellH + 34;
-    shapes.push(mkLine(layL.cx, busY(layL, posPlaneL), layL.cx, nsY + (posPlaneL === 'top' ? 14 : -14), { stroke: PALETTE.purple, sw: 1.5, dash: '3,3' }));
-    drawTag(layL.cx, nsY, 'B' + S, 'PACK+');
-  }
+  var exitLeft = layL.row % 2 === 1;
+  var plusX = exitLeft ? layL.x - 26 : layL.x + groupW + 26;
   // middle taps
   for (li = 0; li < links.length; li++) {
     lk = links[li];
     var lx = lk.tapX, ly = lk.tapY;
-    drawTag(lx, ly, 'B' + lk.netIndex, 'N' + lk.netIndex);
+    drawTag(lx, ly, 'B' + lk.netIndex);
   }
 
   // ---- main output leads ----
@@ -1758,6 +1798,8 @@ function buildWiringModel(plan, opts) {
     var yNegA = busY(lay0, negPlane0);
     var ptsNeg = [[lay0.x - 5, yNegA], [leftX, yNegA], [leftX, termY]];
     shapes.push(mkPoly(ptsNeg, { stroke: PALETTE.red, sw: 5 }));
+    drawTag(leftX, lay0.y0 + cellH + 44, 'B0');
+    shapes.push(mkText(leftX + 20, lay0.y0 + cellH + 48, 'N0 PACK-', { size: 11, weight: 'bold', fill: PALETTE.red, anchor: 'start' }));
     shapes.push(mkCircle(leftX, termY, 16, { fill: '#450a0a', stroke: PALETTE.red, sw: 3 }));
     shapes.push(mkText(leftX, termY + 5, '−', { size: 22, weight: 'bold', fill: '#fecaca', anchor: 'middle' }));
     shapes.push(mkText(leftX + 24, termY - 4, 'PACK- (N0)', { size: 12, weight: 'bold', fill: PALETTE.red }));
@@ -1765,10 +1807,11 @@ function buildWiringModel(plan, opts) {
   }
 
   if (layL.visible) {
-    // PACK+ : route from last group POS busbar to right margin then down, include fuse
     var yPosL = busY(layL, posPlaneL);
-    var ptsPos = [[layL.x + groupW + 5, yPosL], [rightX, yPosL], [rightX, termY - 42]];
-    shapes.push(mkPoly(ptsPos, { stroke: PALETTE.green, sw: 5 }));
+    var laneY = layL.y0 + cellH + 84;
+    shapes.push(mkPoly([[exitLeft ? layL.x - 5 : layL.x + groupW + 5, yPosL], [plusX, yPosL], [plusX, laneY], [rightX, laneY], [rightX, termY - 42]], { stroke: PALETTE.green, sw: 5 }));
+    drawTag(plusX, layL.y0 + cellH + 44, 'B' + S);
+    shapes.push(mkText(plusX + 20, layL.y0 + cellH + 48, 'N' + S + ' PACK+', { size: 11, weight: 'bold', fill: PALETTE.green, anchor: 'start' }));
     // fuse symbol on PACK+ lead before terminal
     shapes.push(mkCircle(rightX, termY - 28, 14, { fill: '#1f2937', stroke: PALETTE.amber, sw: 2.5 }));
     shapes.push(mkText(rightX, termY - 24, 'F1', { size: 11, weight: 'bold', fill: PALETTE.amber, anchor: 'middle' }));
@@ -1780,14 +1823,11 @@ function buildWiringModel(plan, opts) {
     shapes.push(mkText(rightX - 24, termY + 4, 'S' + S + ' positive busbar → F1 ' + plan.bms.fuse_rating_a + ' A', { size: 10, fill: PALETTE.muted, anchor: 'end' }));
   }
 
-  // BMS summary block at bottom center
+  // BMS summary below the terminals
   var bx = diagW / 2;
-  shapes.push(mkText(bx, termY - 32, 'BMS: ' + plan.bms.type + ' (common port) — balance harness ' + plan.bms.connector, { size: 13, weight: 'bold', fill: PALETTE.purple, anchor: 'middle' }));
-  shapes.push(mkText(bx, termY - 14, 'Balance pins B0..B' + S + ' → nets N0..N' + S + ' as tagged. MAIN: B- = PACK-, P- = LOAD-, PACK+ → F1 → LOAD+', { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
-  shapes.push(mkText(bx, termY + 2, 'Pack IR (cell-side): ' + plan.configuration.pack_ir_mohm + ' mΩ  •  Max continuous ' + plan.configuration.max_continuous_a + ' A  •  Charge ' + plan.configuration.charge_current_a + ' A  •  ' + plan.project.name + ' Rev ' + plan.project.revision, { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
-  if (pageCount > 1) {
-    shapes.push(mkText(diagW - 36, 44, 'Page ' + pageIndex + ' / ' + pageCount + '  (rows ' + (rowStart + 1) + '-' + rowEnd + ' of ' + gridRows + ')', { size: 12, weight: 'bold', fill: PALETTE.cyan, anchor: 'end' }));
-  }
+  shapes.push(mkText(bx, termY + 46, 'BMS: ' + plan.bms.type + ' — balance harness ' + plan.bms.connector, { size: 12, weight: 'bold', fill: PALETTE.purple, anchor: 'middle' }));
+  shapes.push(mkText(bx, termY + 61, 'Balance pins B0..B' + S + ' → nets N0..N' + S + ' as tagged. MAIN: B- = PACK-, P- = LOAD-, PACK+ → F1 → LOAD+', { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
+  shapes.push(mkText(bx, termY + 76, 'Pack IR (cell-side): ' + plan.configuration.pack_ir_mohm + ' mΩ  •  Max continuous ' + plan.configuration.max_continuous_a + ' A  •  Charge ' + plan.configuration.charge_current_a + ' A', { size: 10, fill: PALETTE.muted, anchor: 'middle' }));
 
   return { width: diagW, height: diagH, shapes: shapes, rowStart: rowStart, rowEnd: rowEnd, pageIndex: pageIndex, pageCount: pageCount, layout: layout.map(function (l) { return { group: l.index, row: l.row, col: l.col, visible: l.visible }; }) };
 }
@@ -1845,7 +1885,7 @@ function buildMechanicalModel(plan) {
     shapes.push(mkRect(bx, by, bw, bh, { rx: 3, fill: '#13233b', stroke: PALETTE.amber, sw: 1.5 }));
     var up = (gi + 1) % 2 === 1;
     shapes.push(mkText(bx + 6, by + bh + 12 > by + bh ? by + 12 : by + 12, 'S' + (gi + 1) + (up ? ' +UP' : ' +DOWN'), { size: 10, weight: 'bold', fill: PALETTE.amber }));
-    // cells as circles (diameter 21.2mm scaled)
+    // cells as circles (real diameter, scaled)
     var rPx = (spec.diameter_mm / 2) * scale;
     for (var pi = 0; pi < g.cells.length; pi++) {
       var cell = g.cells[pi];
@@ -2663,10 +2703,9 @@ function generatePdfReport(plan, wiringModel, mechModel) {
   // ============================ WIRING DIAGRAM (landscape, paginated) ============================
   (function () {
     var availW = 842 - 56;
-    var availH = 595 - 104;
-    var rowStride = 84 + 130;
+    var availH = 595 - 112;
     var minScale = 0.5;
-    var maxRowsFit = Math.max(1, Math.floor((availH / minScale - 164 - 118) / rowStride));
+    var maxRowsFit = Math.max(1, Math.floor((availH / minScale - WIRING_PAGE.top - WIRING_PAGE.bottom) / WIRING_PAGE.rowStride));
     var totalRows = plan.mechanical.grid_rows;
     var rowsPerPage = Math.min(totalRows, maxRowsFit);
     for (var r0 = 0; r0 < totalRows; r0 += rowsPerPage) {
@@ -3189,7 +3228,7 @@ function generateXlsx(plan) {
  * ========================================================================== */
 
 var GLB_MATERIALS = [
-  { key: 'cell', name: 'Cell wrap (21700)', color: [0.96, 0.62, 0.04, 1], metallic: 0.1, rough: 0.45 },
+  { key: 'cell', name: 'Cell wrap', color: [0.96, 0.62, 0.04, 1], metallic: 0.1, rough: 0.45 },
   { key: 'cell_pos', name: 'Positive terminal', color: [0.86, 0.15, 0.15, 1], metallic: 0.4, rough: 0.35 },
   { key: 'cell_neg', name: 'Negative terminal', color: [0.18, 0.22, 0.29, 1], metallic: 0.6, rough: 0.35 },
   { key: 'holder', name: 'Cell holder', color: [0.12, 0.16, 0.24, 1], metallic: 0.0, rough: 0.85 },

@@ -3,7 +3,7 @@
  *   Pure JS, no dependencies, ASCII output (base-14 fonts)
  * ========================================================================== */
 const { padNum, hexToRgb01, toPdfAscii } = require('./00-utils.js'); /* @bundle-strip */
-const { buildWiringModel } = require('./20-diagrams.js'); /* @bundle-strip */
+const { WIRING_PAGE, buildWiringModel } = require('./20-diagrams.js'); /* @bundle-strip */
 
 var PDF_HELV_W = (function () {
   // Helvetica AFM widths for ASCII 32..126 (per 1000 units)
@@ -508,10 +508,9 @@ function generatePdfReport(plan, wiringModel, mechModel) {
   // ============================ WIRING DIAGRAM (landscape, paginated) ============================
   (function () {
     var availW = 842 - 56;
-    var availH = 595 - 104;
-    var rowStride = 84 + 130;
+    var availH = 595 - 112;
     var minScale = 0.5;
-    var maxRowsFit = Math.max(1, Math.floor((availH / minScale - 164 - 118) / rowStride));
+    var maxRowsFit = Math.max(1, Math.floor((availH / minScale - WIRING_PAGE.top - WIRING_PAGE.bottom) / WIRING_PAGE.rowStride));
     var totalRows = plan.mechanical.grid_rows;
     var rowsPerPage = Math.min(totalRows, maxRowsFit);
     for (var r0 = 0; r0 < totalRows; r0 += rowsPerPage) {

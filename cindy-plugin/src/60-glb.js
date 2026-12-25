@@ -5,7 +5,7 @@
 const { utf8Bytes, u32le } = require('./00-utils.js'); /* @bundle-strip */
 
 var GLB_MATERIALS = [
-  { key: 'cell', name: 'Cell wrap (21700)', color: [0.96, 0.62, 0.04, 1], metallic: 0.1, rough: 0.45 },
+  { key: 'cell', name: 'Cell wrap', color: [0.96, 0.62, 0.04, 1], metallic: 0.1, rough: 0.45 },
   { key: 'cell_pos', name: 'Positive terminal', color: [0.86, 0.15, 0.15, 1], metallic: 0.4, rough: 0.35 },
   { key: 'cell_neg', name: 'Negative terminal', color: [0.18, 0.22, 0.29, 1], metallic: 0.6, rough: 0.35 },
   { key: 'holder', name: 'Cell holder', color: [0.12, 0.16, 0.24, 1], metallic: 0.0, rough: 0.85 },

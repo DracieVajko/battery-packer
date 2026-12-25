@@ -6,7 +6,7 @@
   "description": "Preliminary battery pack estimator (estimate — NOT construction-approved): uniform 21700 SxP layout, capacity grouping, netlist, heuristic BMS/fuse placeholders, PDF/XLSX/SVG/GLB/STL visualisation, labels and package export with warnings.",
   "whenToUse": "preliminary concept/estimate of a 21700 battery pack (e.g. 48V from 50 cells): uniform SxP config, capacity grouping, wiring/netlist, generic BMS topology, labels, casing estimate, 3D visualisation, PDF/XLSX. Not construction-approved; exact datasheets and qualified review required.",
   "icon": "assets/icon.png",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "entry": "main.js",
   "command": "battery-packer",
   "tools": [
@@ -26,7 +26,7 @@
           },
           "cell_model": {
             "type": "string",
-            "description": "Cell size/model: 21700 (generic profile) by default, or \"custom\" together with cell_profile for any other cell (e.g. 18650, 26650, 4680)"
+            "description": "Cell size/model: 21700 (generic profile) by default, or \"custom\" for any other cylindrical cell (e.g. 18650, 26650, 4680); custom requires cell_profile with diameter_mm, length_mm, nominal_v, max_v, min_v and max_continuous_a from the datasheet"
           },
           "cells": {
             "type": "array",
@@ -325,7 +325,7 @@
           },
           "cell_model": {
             "type": "string",
-            "description": "Cell size/model: 21700 (generic profile) by default, or \"custom\" together with cell_profile for any other cell (e.g. 18650, 26650, 4680)"
+            "description": "Cell size/model: 21700 (generic profile) by default, or \"custom\" for any other cylindrical cell (e.g. 18650, 26650, 4680); custom requires cell_profile with diameter_mm, length_mm, nominal_v, max_v, min_v and max_continuous_a from the datasheet"
           },
           "cells": {
             "type": "array",
@@ -674,5 +674,5 @@
       }
     }
   ],
-  "releaseNotes": "v2.3.2 - Wiring diagram now follows the real mechanical layout (same serpentine grid, rows and columns as the top view) instead of an independent order, and tall packs are split across several A4 pages instead of being squeezed onto one: each page states its row range and every connection that continues on another page is marked \"N# -> page\". Experimental plugin: feedback and improvement ideas are welcome."
+  "releaseNotes": "v2.3.3 - Fixes: a custom cell with missing data is refused instead of silently using 21700 size, voltage and current; values you did not supply are listed as assumed. The multi-page wiring diagram now shows every BMS balance tag exactly once and marks a connection only on the two pages it joins. Experimental plugin: feedback and improvement ideas are welcome."
 }

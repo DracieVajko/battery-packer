@@ -4,8 +4,8 @@
 const { padNum, round1, round2, round3, clampInt, nowIsoDate, nowIsoStamp } = require('./00-utils.js'); /* @bundle-strip */
 const { computeMechanical, buildCellConnectionRows, computeBom, selectWireAwg } = require('./05-schedule.js'); /* @bundle-strip */
 
-var ENGINE_VERSION = '2.3.2';
-var PLUGIN_VERSION = '2.3.2';
+var ENGINE_VERSION = '2.3.3';
+var PLUGIN_VERSION = '2.3.3';
 
 var CELL_SPECS = {
   '21700': {
@@ -27,8 +27,68 @@ var CELL_SPECS = {
 
 function getCellSpec(model) {
   var key = String(model || '21700');
-  if (!CELL_SPECS[key]) throw new Error('Unsupported cell model "' + key + '". Supported: 21700');
+  if (!CELL_SPECS[key]) throw new Error('Unsupported cell model "' + key + '". Supported: 21700, or "custom" with a complete cell_profile');
   return CELL_SPECS[key];
+}
+
+var PROFILE_FIELDS = ['nominal_v', 'max_v', 'min_v', 'recommended_cutoff_v', 'typical_current_a', 'max_continuous_a', 'diameter_mm', 'length_mm', 'pitch_mm', 'holder_wall_mm', 'holder_height_mm', 'weight_g'];
+// Without these a cell cannot be sized or protected, so another cell's values must never stand in for them.
+var REQUIRED_CUSTOM_FIELDS = ['diameter_mm', 'length_mm', 'nominal_v', 'max_v', 'min_v', 'max_continuous_a'];
+
+/**
+ * Resolve the cell used by the plan from the size preset and the caller's cell_profile.
+ * Values the caller did not supply are listed in `assumed_fields`.
+ */
+function resolveCellSpec(model, profile) {
+  var generic = CELL_SPECS['21700'];
+  var hasProfile = !!profile && typeof profile === 'object';
+  var isPreset = !!CELL_SPECS[String(model || '21700')];
+  if (!isPreset && !hasProfile) getCellSpec(model); // throws the "Unsupported cell model" error
+  var spec = JSON.parse(JSON.stringify(isPreset ? getCellSpec(model) : generic));
+  spec.assumed_fields = [];
+  if (!hasProfile) {
+    spec.profile_source = 'generic 21700 size profile (NOT a manufacturer datasheet)';
+    spec.is_generic_profile = true;
+    return spec;
+  }
+
+  var given = Object.create(null);
+  PROFILE_FIELDS.forEach(function (name) {
+    if (profile[name] === undefined || profile[name] === null) return;
+    var value = Number(profile[name]);
+    if (!isFinite(value) || value <= 0) throw new Error('cell_profile.' + name + ' must be a positive number');
+    spec[name] = value;
+    given[name] = true;
+  });
+  if (!isPreset) {
+    var missing = REQUIRED_CUSTOM_FIELDS.filter(function (name) { return !given[name]; });
+    if (missing.length > 0) {
+      throw new Error('Missing required cell_profile values for cell model "' + String(model).slice(0, 40) + '": ' + missing.join(', ') + '. Take them from the exact cell datasheet.');
+    }
+  }
+
+  // Optional values follow the actual cell instead of the 21700 preset.
+  if (given.diameter_mm && !given.pitch_mm) spec.pitch_mm = round1(spec.diameter_mm + generic.pitch_mm - generic.diameter_mm);
+  if (given.length_mm && !given.holder_height_mm) spec.holder_height_mm = round1(spec.length_mm + generic.holder_height_mm - generic.length_mm);
+  if ((given.diameter_mm || given.length_mm) && !given.weight_g) {
+    spec.weight_g = round1(generic.weight_g * (spec.diameter_mm * spec.diameter_mm * spec.length_mm) / (generic.diameter_mm * generic.diameter_mm * generic.length_mm));
+  }
+  if (given.max_continuous_a && !given.typical_current_a) spec.typical_current_a = spec.max_continuous_a;
+  if (!given.recommended_cutoff_v) spec.recommended_cutoff_v = Math.min(spec.nominal_v, Math.max(spec.min_v, spec.recommended_cutoff_v));
+
+  if (spec.max_v <= spec.min_v) throw new Error('cell_profile max_v must be greater than min_v');
+  if (spec.nominal_v < spec.min_v || spec.nominal_v > spec.max_v) throw new Error('cell_profile.nominal_v must be between min_v and max_v');
+  if (spec.pitch_mm < spec.diameter_mm) throw new Error('cell_profile.pitch_mm must be at least diameter_mm (cells would overlap)');
+  if (spec.holder_height_mm < spec.length_mm) throw new Error('cell_profile.holder_height_mm must be at least length_mm');
+
+  spec.assumed_fields = PROFILE_FIELDS.filter(function (name) { return !given[name]; });
+  var label = profile.label ? String(profile.label).trim().slice(0, 80) : '';
+  spec.label = label || (isPreset ? spec.label : 'Custom cell (profile supplied)');
+  spec.profile_source = 'user-provided cell_profile (verify against exact datasheet)'
+    + (spec.assumed_fields.length > 0 ? '; assumed, not supplied: ' + spec.assumed_fields.join(', ') : '');
+  spec.is_generic_profile = false;
+  spec.is_custom_size = !isPreset || !!(given.diameter_mm || given.length_mm);
+  return spec;
 }
 
 function normalizeCellsInput(args) {
@@ -333,37 +393,9 @@ function balanceGroupsByIr(groups, maxCellDiff, maxPackDiff, maxSwaps) {
  * @returns {BatteryPackPlan}
  */
 function buildPlan(args) {
-  var spec;
-  try {
-    spec = JSON.parse(JSON.stringify(getCellSpec(args.cell_model)));
-  } catch (err) {
-    // Any cell size is allowed when a full cell_profile is supplied: cell_model "custom".
-    if (args.cell_profile && typeof args.cell_profile === 'object') {
-      spec = JSON.parse(JSON.stringify(CELL_SPECS['21700']));
-      spec.label = 'Custom cell (profile supplied)';
-    } else {
-      throw err;
-    }
-  }
-  var cellProfileSource = 'generic 21700 size profile (NOT a manufacturer datasheet)';
-  var cellProfileIsGeneric = true;
-  if (args.cell_profile && typeof args.cell_profile === 'object') {
-    var profileFields = ['nominal_v', 'max_v', 'min_v', 'recommended_cutoff_v', 'typical_current_a', 'max_continuous_a', 'diameter_mm', 'length_mm', 'pitch_mm', 'holder_wall_mm', 'holder_height_mm', 'weight_g'];
-    for (var pf = 0; pf < profileFields.length; pf++) {
-      var pfName = profileFields[pf];
-      if (args.cell_profile[pfName] !== undefined && args.cell_profile[pfName] !== null) {
-        var pfVal = Number(args.cell_profile[pfName]);
-        if (!isFinite(pfVal) || pfVal <= 0) throw new Error('cell_profile.' + pfName + ' must be a positive number');
-        spec[pfName] = pfVal;
-      }
-    }
-    if (args.cell_profile.label) spec.label = String(args.cell_profile.label).trim().slice(0, 80) || spec.label;
-    cellProfileSource = 'user-provided cell_profile (verify against exact datasheet)';
-    cellProfileIsGeneric = false;
-  }
-  if (spec.max_v <= spec.min_v) throw new Error('cell_profile max_v must be greater than min_v');
-  spec.profile_source = cellProfileSource;
-  spec.is_generic_profile = cellProfileIsGeneric;
+  var spec = resolveCellSpec(args.cell_model, args.cell_profile);
+  var cellProfileSource = spec.profile_source;
+  var cellProfileIsGeneric = spec.is_generic_profile;
   var cells = normalizeCellsInput(args);
   var N = cells.length;
   var ch = chooseSeriesCount(cells, args);
@@ -883,6 +915,12 @@ function buildPlan(args) {
   if (cellProfileIsGeneric) {
     warnings.push('Generic 21700 voltage/current/geometry values used (nominal 3.6 V, max 4.2 V, min 2.5 V, 8 A continuous assumption). Replace with exact datasheet-backed cell_profile.');
   }
+  if (!cellProfileIsGeneric && spec.assumed_fields.length > 0) {
+    warnings.push('CELL PROFILE: these values were not supplied and are assumed: ' + spec.assumed_fields.map(function (name) { return name + '=' + spec[name]; }).join(', ') + '. Replace them with exact datasheet values.');
+  }
+  if (contA < maxCont || fuseA < contA * 1.25) {
+    warnings.push('PLACEHOLDER LIMIT: the cells allow ' + maxCont + ' A, but the placeholder list ends at BMS ' + contA + ' A / fuse ' + fuseA + ' A. These two values are not matched to each other or to the pack; select both from exact datasheets.');
+  }
   if (cellsOverLimit > 0) {
     warnings.push('CURRENT SHARING: ' + cellsOverLimit + ' cell(s) exceed the ' + cellMaxCont + ' A cell profile limit at ' + round1(shareCurrent) + ' A pack current (max ' + shareMax + ' A on ' + (worstCell ? worstCell.cell_id : '-') + '). IR imbalance must be corrected before paralleling.');
   }
@@ -950,7 +988,7 @@ function buildPlan(args) {
       generated_at: nowIsoStamp(),
       revision_history: [{ revision: revision, date: dateStr, description: 'Initial design generated by Battery Pack Builder plugin v' + PLUGIN_VERSION }],
       assumptions: [
-        'Generic 21700 profile defaults: nominal 3.6 V, full 4.2 V, cutoff 2.5 V, 8 A continuous assumption, 21.2 x 70.5 mm, pitch 22.5 mm, holder 74 mm — assumptions, not a datasheet; override via cell_profile',
+        cellProfileIsGeneric ? 'Generic 21700 profile defaults: nominal 3.6 V, full 4.2 V, cutoff 2.5 V, 8 A continuous assumption, 21.2 x 70.5 mm, pitch 22.5 mm, holder 74 mm — assumptions, not a datasheet; override via cell_profile' : 'Cell values: ' + cellProfileSource,
         'Uniform SxP topology: every series group contains exactly P cells; extra cells are unused spares',
         'Holder, casing, weight, BMS/fuse/connector and charge values are simplified estimates/placeholders; verify against exact datasheets and purchased parts',
         'Capacity matching uses conservative group capacity = cells in group x smallest cell capacity in that group; IR is recorded but not optimised',
