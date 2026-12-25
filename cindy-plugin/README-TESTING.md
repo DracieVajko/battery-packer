@@ -59,7 +59,7 @@ Playwright is resolved from a local install, `PLAYWRIGHT_MODULE`, or the global 
 Playwright cache (`chromium`, `firefox`, `webkit`).
 
 ```bash
-# from battery-packer-plugin/
+# from cindy-plugin/
 node tests/ui.test.js                       # smoke + accessibility + responsive + visual regression
 UPDATE_UI_BASELINES=1 node tests/ui.test.js # intentionally refresh visual baselines
 for t in tests/*.test.js; do node "$t"; done # full unit/security/UI suite
@@ -88,11 +88,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '20' }
       - run: npm i -D playwright && npx playwright install --with-deps chromium firefox webkit
-      - run: cd battery-packer-plugin && node build.cjs
-      - run: cd battery-packer-plugin && for t in tests/*.test.js; do node "$t" || exit 1; done
+      - run: cd cindy-plugin && node build.cjs
+      - run: cd cindy-plugin && for t in tests/*.test.js; do node "$t" || exit 1; done
       - uses: actions/upload-artifact@v4
         if: failure()
-        with: { name: ui-failure-artifacts, path: battery-packer-plugin/tests/ui/ }
+        with: { name: ui-failure-artifacts, path: cindy-plugin/tests/ui/ }
 ```
 
 Optional paid/cloud gates (configure only if used): `PERCY_TOKEN` for `npx percy exec -- ...`,

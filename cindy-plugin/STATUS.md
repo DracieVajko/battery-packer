@@ -1,6 +1,6 @@
 # Battery Pack Builder — status of every open item
 
-Version 2.3.0 (engine 2.3.0, plan schema `battery-packer-plan/2.3`), installed in Cindy as
+Version 2.3.3 (engine 2.3.3, plan schema `battery-packer-plan/2.3`), installed in Cindy as
 `battery-packer` (namespace `local`).
 
 Legend: **DONE** = implemented and covered by tests · **SCOPE** = deliberate decision, documented
@@ -11,7 +11,7 @@ in the outputs · **HUMAN** = needs a person or hardware · **PERMISSION** = nee
 | Area | What is implemented |
 | --- | --- |
 | Topology | Uniform S×P enforced (exactly `floor(N/S)` cells per group, extras are spares); non-uniform input is rejected, not silently mislabelled; legacy `pack_cells`/`validate_pack` enforce the same rule |
-| Cell data | `cell_profile` overrides (label, voltages, continuous current, geometry, weight); generic 21700 profile flagged as "NOT a manufacturer datasheet" in the plan, exports and warnings |
+| Cell data | A non-21700 cell needs its size, voltages and current limit or is refused; values not supplied are listed as assumed. `cell_profile` overrides (label, voltages, continuous current, geometry, weight); generic 21700 profile flagged as "NOT a manufacturer datasheet" in the plan, exports and warnings |
 | Capacity grouping | Fixed-size capacity groups, conservative group capacity (`cells × min`), deterministic ordering, pack/delta limits, spare accounting |
 | IR balancing | Deterministic capacity-constrained swaps that reduce the worst group equivalent IR; before/after values reported in `ir_balancing` |
 | Current budget | Derived from the weakest actual group × cell continuous limit; BMS standard value explicitly heuristic |
@@ -21,7 +21,7 @@ in the outputs · **HUMAN** = needs a person or hardware · **PERMISSION** = nee
 | 3D | GLB vertical datum fixed so the bounding box equals `casing.outer_mm` (tested); assembly STL labelled as visualisation only |
 | Printable parts | Separate `printable-casing-body.stl` (hollow tray) and `printable-casing-lid.stl`, each checked for boundary/non-manifold edges, winding, degenerate triangles and signed volume; volume equals outer − cavity |
 | Exports | PDF, XLSX, SVG wiring/mechanical, labels HTML/CSV, spec JSON, README, index HTML; every export carries design status, warnings and provenance |
-| Tests | 15 JS test files (incl. Playwright UI: 3 engines, responsive, a11y, print, visual baselines), plus adversarial/audit regression tests |
+| Tests | 18 JS test files (incl. Playwright UI: 3 engines, responsive, a11y, print, visual baselines), plus adversarial/audit regression tests |
 | Packaging | `ghost.json` manifest, `.cindy` bundle, CI workflow template (`ci/github-actions-test.yml`) |
 
 ## Deliberate scope decisions (SCOPE)
@@ -46,14 +46,11 @@ in the outputs · **HUMAN** = needs a person or hardware · **PERMISSION** = nee
 
 ## Needs the user's permission (PERMISSION)
 
-- `git commit` / `git push` of any changes (the workspace root is not a git repository; the
-  `battery-packer/` Python repo has pre-existing uncommitted user changes that were left untouched).
+- `git push` of any changes.
 - Publishing the plugin to a marketplace (`ghost_forge_pack` with `intent: publish` /
   contribution flow).
 
 ## Verification snapshot
 
 - `node build.cjs` → main.js from 11 modules.
-- `for t in tests/*.test.js; do node "$t"; done` → 15/15 pass.
-- Handoff engine: `node engine/test-engine.cjs` → 23/23 pass.
-- `ghost_forge_install` → updated, enabled, namespace `local`.
+- `for t in tests/*.test.js; do node "$t"; done` → 18/18 pass.

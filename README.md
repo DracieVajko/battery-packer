@@ -22,7 +22,7 @@ pipeline (Forma/Sculta, text-to-cad, Dust 9B).
 | --- | --- |
 | `packer.py` | The original Python capacity packer (uniform S×P grouping, capacity limits, discarded cells) |
 | `test_packer.py` | 8 unittest tests for the packer |
-| `cindy-plugin/` | **Battery Pack Builder** Cindy plugin v2.3.0: engine, PDF/XLSX/SVG/GLB/STL renderers, manifest, 16 JS test files, UI/accessibility suite |
+| `cindy-plugin/` | **Battery Pack Builder** Cindy plugin v2.3.3: engine, PDF/XLSX/SVG/GLB/STL renderers, manifest, 18 JS test files, UI/accessibility suite |
 | `samples/` | Three deliberately different sample packs with expectations and a runner |
 | `cad-pipeline/` | 3D modeling: Forma/Sculta scripts, text-to-cad (`cad`) model, Dust 9B backend adapter and settings |
 
@@ -51,7 +51,7 @@ ignored.
 
 ### 2. Cindy plugin
 
-Marketplace: **Battery Pack Builder** (`battery-packer`) - v2.3.0 is submitted for review.
+Marketplace: **Battery Pack Builder** (`battery-packer`) - see the marketplace page for the published version; this repository may be ahead of it.
 
 Local development:
 
@@ -107,7 +107,7 @@ python ../dust/dust_generate.py "a 21700 battery holder, 3 cells" --backend olla
 ```text
 battery-packer/
 ├── packer.py, test_packer.py     # Python capacity packer + tests
-├── cindy-plugin/                # Cindy plugin v2.3.0 (src/, main.js, ghost.json, tests/, ci/)
+├── cindy-plugin/                # Cindy plugin v2.3.3 (src/, main.js, ghost.json, tests/, ci/)
 │   ├── src/                     # 11 modules: engine, schedule, diagrams, SVG, HTML, PDF, XLSX, GLB, export, plugin
 │   ├── tests/                   # 16 test files (unit, security, geometry, audit regressions, UI)
 │   └── README.md, README-TESTING.md, AUDIT_REMEDIATION.md, STATUS.md
