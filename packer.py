@@ -1,5 +1,6 @@
 import getopt
 import sys
+from collections import Counter
 
 MAX_INT = 18446744073709551616
 
@@ -9,20 +10,17 @@ def pack_cells(series_count, capacities, max_pack_differential, max_difference_b
     capacity_target = int(capacity_target)
     while capacity_target > 0:
         packs = []
-        discarded_cells = []
         start = 0
         while start < len(capacities):
             capacity, pack_start, pack_end = find_pack_with_capacity(capacities, start, len(capacities), max_pack_differential, capacity_target)
             if pack_end <= pack_start:
                 break
-            if start > 0 and pack_start > start:
-                discarded_cells.extend(capacities[start:pack_start])
             packs.append(capacities[pack_start:pack_end])
             start = pack_end
         if validate(packs, max_pack_differential, max_difference_between_packs, series_count):
             used = packs[:series_count]
-            for pack in packs[series_count:]:
-                discarded_cells.extend(pack)
+            # Everything not in a used pack, also cells before the first and after the last one.
+            discarded_cells = list((Counter(capacities) - Counter(c for p in used for c in p)).elements())
             pack_caps = sorted((compute_pack_capacity(p) for p in used), reverse=True)
             delta = pack_caps[0] - pack_caps[-1]
             percentage = round((delta / pack_caps[0]) * 100, 3)
@@ -93,6 +91,13 @@ def validate(packs, max_pack_differential, max_difference_between_packs, series_
         print(success_message)
     return is_valid
 
+def parse_number(option, text):
+    try:
+        return int(text)
+    except ValueError:
+        print(f"{option} needs a whole number, got {text!r}")
+        sys.exit(2)
+
 def main(argv):
     series_count = None
     max_cell_difference_mah = None
@@ -108,15 +113,15 @@ def main(argv):
     for opt, arg in opts:
         if opt == '-h':
             print_usage()
-            sys.exit(2)
+            sys.exit(0)
         elif opt in ("-s", "--series_count"):
-            series_count = int(arg)
+            series_count = parse_number(opt, arg)
         elif opt in ("-t", "--capacity_target"):
-            capacity_target = int(arg)
+            capacity_target = parse_number(opt, arg)
         elif opt in ("-c", "--max_cell_difference_mah"):
-            max_cell_difference_mah = int(arg)
+            max_cell_difference_mah = parse_number(opt, arg)
         elif opt in ("-p", "--max_pack_difference_mah"):
-            max_pack_difference_mah = int(arg)
+            max_pack_difference_mah = parse_number(opt, arg)
         elif opt in ("-f", "--csv_file_name"):
             filename = arg
         elif opt in ("-v", "--verbose"):
@@ -128,7 +133,11 @@ def main(argv):
     if series_count <= 0 or max_cell_difference_mah <= 0 or max_pack_difference_mah <= 0:
         print("series_count and both capacity differences must be positive")
         sys.exit(2)
-    capacities = load_csv(filename, verbose)
+    try:
+        capacities = load_csv(filename, verbose)
+    except (OSError, ValueError) as error:
+        print(f"Cannot read the capacities: {error}")
+        sys.exit(2)
     if not capacities:
         print(f"No cell capacities found in {filename}")
         sys.exit(2)
@@ -141,7 +150,8 @@ def main(argv):
 def load_csv(filename, verbose):
     # Each line is an integer capacity. Blank lines and # comments are ignored.
     capacities = []
-    with open(filename, 'r') as file:
+    # utf-8-sig: Excel starts a UTF-8 CSV with a byte order mark.
+    with open(filename, 'r', encoding='utf-8-sig') as file:
         for line_number, line in enumerate(file, 1):
             text = line.strip()
             if not text or text.startswith('#'):
@@ -162,7 +172,7 @@ def load_csv(filename, verbose):
 def print_usage():
     print('Usage: packer.py --csv_file_name=<CSV file of capacities> --series_count=<number of cells in series> --max_cell_difference_mah=<maximum difference in capacity (mAh) between parallel cells> --max_pack_difference_mah=<maximum difference in capacity (mAh) between series packs>')
     print('Use `-v` or `--verbose` for verbose output')
-    print('Example: python3 packer.py -csv_file_name=capacities.csv -s=14 --max_cell_difference_mah=100 --max_pack_difference_mah=2200')
+    print('Example: python3 packer.py --csv_file_name=capacities.csv --series_count=14 --max_cell_difference_mah=100 --max_pack_difference_mah=2200')
     print('Example: python3 packer.py -f capacities.txt -s 14 -c 100 -p 2200')
 
 if __name__ == "__main__":

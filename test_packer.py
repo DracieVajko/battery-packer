@@ -71,6 +71,41 @@ class LoadCsvTest(unittest.TestCase):
 
 
 class CommandLineTest(unittest.TestCase):
+    def run_main(self, content, *options):
+        with tempfile.NamedTemporaryFile("wb", suffix=".csv", delete=False) as f:
+            f.write(content)
+            path = f.name
+        buf = io.StringIO()
+        code = 0
+        try:
+            with contextlib.redirect_stdout(buf):
+                try:
+                    packer.main(["-f", path, *options])
+                except SystemExit as stop:
+                    code = stop.code
+        finally:
+            os.unlink(path)
+        return code, buf.getvalue()
+
+    def test_every_unused_cell_is_reported(self):
+        # 4000 has no partner within 10 mAh, 2000 comes after the last used pack.
+        cells = b"4000\n3000\n3000\n3000\n3000\n2000\n"
+        _, out = self.run_main(cells, "-s", "2", "-c", "10", "-p", "10", "-t", "6000", "-v")
+        used, total = out.split("Total Cells: ")[1].split("\n")[0].split(" / ")
+        discarded = int(out.split("Discarded Cells: ")[1].split(" ")[0])
+        self.assertEqual(int(used) + discarded, int(total), out)
+
+    def test_excel_csv_with_byte_order_mark(self):
+        code, out = self.run_main(b"\xef\xbb\xbf3000\r\n3000\r\n", "-s", "2", "-c", "10", "-p", "10")
+        self.assertEqual(code, 0)
+        self.assertIn("2S 3.0 Ah", out)
+
+    def test_bad_input_gives_a_message_not_a_traceback(self):
+        code, out = self.run_main(b"3000\nabc\n", "-s", "2", "-c", "10", "-p", "10")
+        self.assertEqual(code, 2)
+        self.assertIn("expected an integer capacity", out)
+        self.assertEqual(self.run_main(b"3000\n", "-s", "x", "-c", "10", "-p", "10")[0], 2)
+
     def test_v_is_a_flag(self):
         with tempfile.NamedTemporaryFile("w", suffix=".csv", delete=False) as f:
             f.write("\n".join(["3000", "2990", "2980", "2970"]))

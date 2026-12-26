@@ -22,7 +22,7 @@ in the outputs · **HUMAN** = needs a person or hardware · **PERMISSION** = nee
 | Printable parts | Separate `printable-casing-body.stl` (hollow tray) and `printable-casing-lid.stl`, each checked for boundary/non-manifold edges, winding, degenerate triangles and signed volume; volume equals outer − cavity |
 | Exports | PDF, XLSX, SVG wiring/mechanical, labels HTML/CSV, spec JSON, README, index HTML; every export carries design status, warnings and provenance |
 | Tests | 18 JS test files (incl. Playwright UI: 3 engines, responsive, a11y, print, visual baselines), plus adversarial/audit regression tests |
-| Packaging | `ghost.json` manifest, `.cindy` bundle, CI workflow template (`ci/github-actions-test.yml`) |
+| Packaging | `ghost.json` manifest, `.cindy` bundle, CI workflow (`.github/workflows/ci.yml` in the repository root) |
 
 ## Deliberate scope decisions (SCOPE)
 

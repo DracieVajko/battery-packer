@@ -72,31 +72,12 @@ zero-dependency test suite still runs; install with:
 npm i -D playwright && npx playwright install chromium firefox webkit
 ```
 
-## CI/CD template (GitHub Actions, no paid secrets required)
+## CI
 
-Ready-to-use workflow: `ci/github-actions-test.yml` (copy to `.github/workflows/test.yml` in the repository). It rebuilds `main.js`, checks bundle/source parity, runs all non-UI tests, runs the Playwright UI suite and optionally the Python reference tests.
-
-```yaml
-name: UI Tests
-on: [push, pull_request]
-jobs:
-  ui:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: '20' }
-      - run: npm i -D playwright && npx playwright install --with-deps chromium firefox webkit
-      - run: cd cindy-plugin && node build.cjs
-      - run: cd cindy-plugin && for t in tests/*.test.js; do node "$t" || exit 1; done
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with: { name: ui-failure-artifacts, path: cindy-plugin/tests/ui/ }
-```
-
-Optional paid/cloud gates (configure only if used): `PERCY_TOKEN` for `npx percy exec -- ...`,
-`BROWSERSTACK_USERNAME`/`BROWSERSTACK_ACCESS_KEY` for real-device runs. Never commit tokens.
+`.github/workflows/ci.yml` in the repository root checks that `main.js` matches `src/`, runs every
+test file except `ui.test.js`, the samples and the Python tests, and packs the plugin. A pushed
+`v*` tag that matches the manifest version also attaches the `.cindy` file to a GitHub release.
+`ui.test.js` compares screenshots with baselines made on Windows, so run it locally before a release.
 
 ## Device / viewport matrix
 

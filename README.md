@@ -21,7 +21,7 @@ pipeline (Forma/Sculta, text-to-cad, Dust 9B).
 | Path | What it is |
 | --- | --- |
 | `packer.py` | The original Python capacity packer (uniform S×P grouping, capacity limits, discarded cells) |
-| `test_packer.py` | 8 unittest tests for the packer |
+| `test_packer.py` | 11 unittest tests for the packer |
 | `cindy-plugin/` | **Battery Pack Builder** Cindy plugin v2.3.3: engine, PDF/XLSX/SVG/GLB/STL renderers, manifest, 18 JS test files, UI/accessibility suite |
 | `samples/` | Three deliberately different sample packs with expectations and a runner |
 | `cad-pipeline/` | 3D modeling: Forma/Sculta scripts, text-to-cad (`cad`) model, Dust 9B backend adapter and settings |
@@ -62,6 +62,10 @@ for t in tests/*.test.js; do node "$t"; done
 node tests/ui.test.js             # Playwright UI/a11y/responsive/visual suite
 ```
 
+Without building anything: when a release is published, download `battery-packer-<version>.cindy` from
+the [Releases page](https://github.com/DracieVajko/battery-packer/releases) and import it on Cindy's
+plugin page. `python tools/package_plugin.py cindy-plugin` writes the same file to `dist/`.
+
 Install into Cindy with the Forge tools (`ghost_forge_install` on `cindy-plugin/`);
 `ghost_forge_pack` produces the `.cindy` bundle.
 
@@ -96,7 +100,7 @@ python ../dust/dust_generate.py "a 21700 battery holder, 3 cells" --backend olla
 
 | Suite | Command | Result |
 | --- | --- | --- |
-| Python packer | `python -m unittest -q test_packer` | 8 tests pass |
+| Python packer | `python -m unittest -q test_packer` | 11 tests pass |
 | Plugin (JS) | `cd cindy-plugin && for t in tests/*.test.js; do node "$t"; done` | 16 files pass |
 | Plugin UI | `cd cindy-plugin && node tests/ui.test.js` | Chromium/Firefox/WebKit, responsive + a11y + print + visual |
 | Samples | `node samples/run-samples.js` | 3 samples + invariants + distinctness |
@@ -107,7 +111,7 @@ python ../dust/dust_generate.py "a 21700 battery holder, 3 cells" --backend olla
 ```text
 battery-packer/
 ├── packer.py, test_packer.py     # Python capacity packer + tests
-├── cindy-plugin/                # Cindy plugin v2.3.3 (src/, main.js, ghost.json, tests/, ci/)
+├── cindy-plugin/                # Cindy plugin v2.3.3 (src/, main.js, ghost.json, tests/)
 │   ├── src/                     # 11 modules: engine, schedule, diagrams, SVG, HTML, PDF, XLSX, GLB, export, plugin
 │   ├── tests/                   # 16 test files (unit, security, geometry, audit regressions, UI)
 │   └── README.md, README-TESTING.md, AUDIT_REMEDIATION.md, STATUS.md
